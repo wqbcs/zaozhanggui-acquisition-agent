@@ -7,8 +7,8 @@ Rules (see docs/01-架构设计.md §6):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 

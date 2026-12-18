@@ -1,26 +1,33 @@
 """End-to-end contracts for the acquisition agent; every test owns an isolated PostgreSQL schema."""
 import os
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, text
-from sqlalchemy.orm import sessionmaker
-
 from app.acquisition import chain
 from app.acquisition import service as acquisition_service
 from app.config import Settings
 from app.main import create_app
-from app.models import (AcquisitionCampaign, AcquisitionConversion, AcquisitionEvent, AuditLog, Membership,
-                        Store, Tenant, User)
+from app.models import (
+    AcquisitionCampaign,
+    AcquisitionConversion,
+    AcquisitionEvent,
+    AuditLog,
+    Membership,
+    Store,
+    Tenant,
+    User,
+)
 from app.security import hash_password
 from app.services.bootstrap import initialize
 from app.services.common import now
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.orm import sessionmaker
 
 CONTRACT = "0x5fbdb2315678afecb367f032d93f642f64180aa3"
 WALLET = "0xd3643aee3cbae320b273a30d18dbfe5d1517a6d5"
@@ -109,7 +116,7 @@ def code(response) -> str:
 
 def campaign_payload(*, title="午市套餐立减", starts_delta_minutes=-5, max_conversions=5,
                      reward_per_conversion_units=ONE_TOKEN, **over):
-    stamp = datetime.now(timezone.utc)
+    stamp = datetime.now(UTC)
     body = {
         "title": title, "goal": "提升工作日午市客流", "audience": "周边上班族",
         "offer": {"offer_text": "双人套餐立减20元", "offer_conditions": ["工作日 11:00-14:00 可用"]},
@@ -280,8 +287,8 @@ def test_acquisition_generate_template_fallback(acq):
     headers = owner(client)
 
     missing_profile = client.post("/api/v1/acquisition/campaigns/generate", headers=fresh(headers),
-                                  json={"goal": "拉新", "starts_at": datetime.now(timezone.utc).isoformat(),
-                                        "expires_at": (datetime.now(timezone.utc) + timedelta(days=3)).isoformat(),
+                                  json={"goal": "拉新", "starts_at": datetime.now(UTC).isoformat(),
+                                        "expires_at": (datetime.now(UTC) + timedelta(days=3)).isoformat(),
                                         "channels": ["QR"]})
     assert missing_profile.status_code == 409
     assert code(missing_profile) == "ACQUISITION_PROFILE_REQUIRED"
@@ -291,7 +298,7 @@ def test_acquisition_generate_template_fallback(acq):
     assert saved["profile"]["source_status"] == "MERCHANT_INPUT"
     assert saved["model_status"]["configured"] is False
 
-    stamp = datetime.now(timezone.utc)
+    stamp = datetime.now(UTC)
     generated = client.post("/api/v1/acquisition/campaigns/generate", headers=fresh(headers), json={
         "goal": "提升工作日午市客流", "service_id": "svc-1", "offer_hint": "双人套餐减20",
         "marketing_budget_fen": 100000, "starts_at": (stamp + timedelta(hours=1)).isoformat(),
@@ -468,7 +475,7 @@ def test_acquisition_prepare_requires_confirmed_and_approved(acq, monkeypatch):
 
 
 def test_acquisition_claim_dedupe(acq, monkeypatch):
-    sessions, settings, client = acq
+    sessions, _settings, client = acq
     headers = owner(client)
     boot = bootstrap_active(acq, headers, monkeypatch)
     cid, token, ref = boot["campaign_id"], boot["token"], boot["link"]["referral_code"]

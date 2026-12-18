@@ -14,7 +14,7 @@ import logging
 import secrets
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -24,8 +24,16 @@ from sqlalchemy import delete, func, select, tuple_, update
 
 from ..merchant_ai.provider import MerchantAIError, chat_json
 from ..merchant_ai.service import resolve_model
-from ..models import AuditLog, Store
-from ..services.common import Actor, audit, content_hash, fail, now, scope_values, scoped
+from ..models import AuditLog
+from ..services.common import (
+    Actor,
+    audit,
+    content_hash,
+    fail,
+    now,
+    scope_values,
+    scoped,
+)
 from . import chain
 from .models import (
     AcquisitionCampaign,
@@ -37,8 +45,19 @@ from .models import (
     AcquisitionSettlement,
     parse_units,
 )
-from .schemas import (AIDraft, ApproveInput, CampaignDraftInput, CampaignUpdateInput, ChainPrepareInput,
-                      GenerateInput, LinkInput, ProfileInput, PublicEventInput, RejectInput, TxSubmitInput)
+from .schemas import (
+    AIDraft,
+    ApproveInput,
+    CampaignDraftInput,
+    CampaignUpdateInput,
+    ChainPrepareInput,
+    GenerateInput,
+    LinkInput,
+    ProfileInput,
+    PublicEventInput,
+    RejectInput,
+    TxSubmitInput,
+)
 
 logger = logging.getLogger("zzg.acquisition")
 
@@ -62,7 +81,7 @@ NOTICE_REWARD = "链上奖励使用 ME Network 测试网资产，仅用于演示
 def _iso(value: datetime | None) -> str | None:
     if value is None:
         return None
-    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _require_enabled(settings: Any) -> None:
@@ -122,11 +141,11 @@ def _public_url(settings: Any, campaign: AcquisitionCampaign) -> str | None:
 
 
 def _visitor_hash(campaign: AcquisitionCampaign, cookie: str) -> str:
-    return hashlib.sha256(f"visitor:v1:{bytes(campaign.campaign_key).hex()}:{cookie}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"visitor:v1:{bytes(campaign.campaign_key).hex()}:{cookie}".encode()).hexdigest()
 
 
 def _claim_hash(campaign: AcquisitionCampaign, visitor_hash: str) -> str:
-    return hashlib.sha256(f"claim:v1:{bytes(campaign.campaign_key).hex()}:{visitor_hash}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"claim:v1:{bytes(campaign.campaign_key).hex()}:{visitor_hash}".encode()).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -183,7 +202,7 @@ def model_status(session, settings: Any, actor: Actor) -> dict[str, Any]:
         endpoint = resolve_model(session, settings, actor.tenant_id, actor.store_id, "planner")
     except MerchantAIError:
         return {"configured": False, "model": None, "message": "当前门店 planner 模型配置不可用，将使用模板模式"}
-    except Exception:  # pragma: no cover - defensive: never break the profile page on provider config issues
+    except Exception:  # noqa: BLE001  # pragma: no cover - defensive: never break the profile page on provider config issues
         logger.warning("acq.model_status.error tenant=%s store=%s", actor.tenant_id, actor.store_id)
         return {"configured": False, "model": None, "message": "当前门店 planner 模型配置不可用，将使用模板模式"}
     if endpoint is None:
@@ -439,8 +458,8 @@ def _apply_snapshot(campaign: AcquisitionCampaign, snapshot: dict[str, Any]) -> 
     campaign.reward_per_conversion_units = Decimal(reward)
     campaign.max_conversions = max_conversions
     campaign.budget_chain_units = Decimal(reward * max_conversions)
-    campaign.starts_at = datetime.fromisoformat(str(snapshot["starts_at"]).replace("Z", "+00:00"))
-    campaign.expires_at = datetime.fromisoformat(str(snapshot["expires_at"]).replace("Z", "+00:00"))
+    campaign.starts_at = datetime.fromisoformat(str(snapshot["starts_at"]).replace("Z", "+00:00"))  # noqa: FURB162
+    campaign.expires_at = datetime.fromisoformat(str(snapshot["expires_at"]).replace("Z", "+00:00"))  # noqa: FURB162
 
 
 def campaign_for(session, actor: Actor, campaign_id: UUID, *, lock: bool = False) -> AcquisitionCampaign:
@@ -591,7 +610,7 @@ def create_campaign(session, settings: Any, actor: Actor, payload: CampaignDraft
 
 
 def _encode_cursor(campaign: AcquisitionCampaign) -> str:
-    raw = f"{campaign.created_at.astimezone(timezone.utc).isoformat()}|{campaign.id}"
+    raw = f"{campaign.created_at.astimezone(UTC).isoformat()}|{campaign.id}"
     return base64.urlsafe_b64encode(raw.encode("utf-8")).decode("ascii").rstrip("=")
 
 
@@ -1160,7 +1179,7 @@ def prepare_campaign_chain(session, settings: Any, actor: Actor, campaign_id: UU
         fail("REWARD_BUDGET_EXCEEDED", "链上预算必须等于单次奖励 × 最大次数，且大于 0", 409)
     if reward > MAX_UNITS or max_conversions > MAX_CONVERSIONS_LIMIT:
         fail("REWARD_BUDGET_EXCEEDED", "单次奖励或最大次数超出合约字段上限", 409)
-    expires_ts = int(campaign.expires_at.astimezone(timezone.utc).timestamp())
+    expires_ts = int(campaign.expires_at.astimezone(UTC).timestamp())
     if expires_ts <= int(now().timestamp()):
         fail("CAMPAIGN_EXPIRED", "活动已过期，不能创建链上预算", 409)
     configured_chain = int(settings.me_evm_chain_id)
@@ -1556,7 +1575,7 @@ def _reconcile_budget(session, settings: Any, campaign: AcquisitionCampaign, *, 
     if tx is None:
         _mark_budget_pending_or_unknown(session, settings, campaign, "ME_TX_NOT_CONFIRMED")
         return
-    expires_ts = int(campaign.expires_at.astimezone(timezone.utc).timestamp())
+    expires_ts = int(campaign.expires_at.astimezone(UTC).timestamp())
     verdict = chain.check_budget_receipt(
         campaign_key=bytes(campaign.campaign_key), wallet_address=campaign.wallet_address or "",
         contract_address=campaign.contract_address or "", reward_units=parse_units(campaign.reward_per_conversion_units),
@@ -1621,9 +1640,9 @@ def _reconcile_settlement(session, settings: Any, settlement: AcquisitionSettlem
     try:
         receipt = chain.fetch_receipt(settings, settlement.tx_hash)
         if receipt is None:
-            if _aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN":
-                if settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_TX_NOT_CONFIRMED":
-                    _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
+            if (_aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN") and (
+                    settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_TX_NOT_CONFIRMED"):
+                _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
             return
         tx = chain.fetch_transaction(settings, settlement.tx_hash)
     except chain.ChainRPCError:
@@ -1646,9 +1665,9 @@ def _reconcile_settlement(session, settings: Any, settlement: AcquisitionSettlem
         tx=tx, receipt=receipt, latest_block=latest_block,
         min_confirmations=int(getattr(settings, "me_tx_confirmations", 1) or 1))
     if verdict.status == "PENDING":
-        if _aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN":
-            if settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_TX_NOT_CONFIRMED":
-                _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
+        if (_aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN") and (
+                settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_TX_NOT_CONFIRMED"):
+            _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
         return
     if verdict.status == "CONFIRMED":
         settlement.tx_status = "SETTLED"

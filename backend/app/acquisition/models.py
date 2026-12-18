@@ -6,7 +6,7 @@ mirrored 1:1 by Alembic revision ``0014_acquisition_campaigns``.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
 
@@ -24,11 +24,11 @@ LINK_STATUSES = ("ACTIVE", "REVOKED")
 PROFILE_SOURCE_STATUSES = ("MERCHANT_INPUT", "PLATFORM_SYNC", "DEMO")
 HEX42 = "^0x[0-9a-f]{40}$"
 HEX64 = "^[0-9a-f]{64}$"
-ZERO = Decimal("0")
+ZERO = Decimal(0)
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Scoped:

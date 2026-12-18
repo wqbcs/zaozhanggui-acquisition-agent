@@ -7,7 +7,7 @@ permutation and is cross-checked against the forge artifact selectors/event topi
 """
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 _MASK = (1 << 64) - 1
 _RATE = 136  # bytes, capacity 512 bits for 256-bit output

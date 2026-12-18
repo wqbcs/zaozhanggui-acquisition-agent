@@ -10,9 +10,7 @@ from fastapi import APIRouter, Query, Request, Response
 from ..identity import authenticate
 from ..security import digest
 from ..services.common import idempotent
-from . import service
-from . import schemas
-from . import chain
+from . import chain, schemas, service
 
 router = APIRouter(prefix="/api/v1/acquisition", tags=["acquisition"])
 admin_router = APIRouter(prefix="/api/v1/admin", tags=["acquisition-admin"])

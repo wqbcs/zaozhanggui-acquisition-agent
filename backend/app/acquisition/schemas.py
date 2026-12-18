@@ -1,10 +1,17 @@
 """Pydantic request/response DTOs for the acquisition module (no float money anywhere)."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 Channel = Literal["QR", "PROMOTER"]
 UnitsString = Annotated[str, StringConstraints(pattern=r"^(0|[1-9][0-9]{0,77})$")]
@@ -17,7 +24,7 @@ LongText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=50
 def _require_tz(value: datetime) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("时间必须带时区，例如 2026-12-19T00:00:00+08:00")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 class StrictModel(BaseModel):
@@ -65,7 +72,7 @@ class GenerateInput(StrictModel):
         return _require_tz(value)
 
     @model_validator(mode="after")
-    def _window(self) -> "GenerateInput":
+    def _window(self) -> GenerateInput:
         if self.expires_at <= self.starts_at:
             raise ValueError("结束时间必须晚于开始时间")
         return self
@@ -96,7 +103,7 @@ class AIDraft(StrictModel):
         cleaned: dict[str, str] = {}
         for key, copy in value.items():
             if not isinstance(key, str) or not isinstance(copy, str):
-                raise ValueError("channel_copies 必须是字符串映射")
+                raise ValueError("channel_copies 必须是字符串映射")  # noqa: TRY004
             key, copy = key.strip(), copy.strip()
             if not key or len(key) > 30 or len(copy) > 600:
                 raise ValueError("channel_copies 字段过长或为空")
@@ -132,7 +139,7 @@ class CampaignDraftInput(StrictModel):
         return _require_tz(value)
 
     @model_validator(mode="after")
-    def _window(self) -> "CampaignDraftInput":
+    def _window(self) -> CampaignDraftInput:
         if self.expires_at <= self.starts_at:
             raise ValueError("结束时间必须晚于开始时间")
         return self
