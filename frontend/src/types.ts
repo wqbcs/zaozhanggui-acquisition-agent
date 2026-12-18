@@ -28,4 +28,4 @@ export interface Draft { id: string; platform?: Platform; product_id: string; ve
 export interface Task { task_id: string; task_type: string; status: string; source_scope_id: string | null; progress: Record<string, unknown> | number | null; result: Record<string, unknown> | string | null; error: Record<string, unknown> | string | null; created_at: string; updated_at: string }
 export interface TaskEvent { id: string; event_type: string; message: string; created_at: string }
 export interface Notice { id: string; title?: string; message?: string; created_at?: string; read_at?: string | null }
-export type Page = 'overview' | 'analytics' | 'products' | 'connection' | 'media' | 'chat' | 'customer-service';
+export type Page = 'overview' | 'analytics' | 'products' | 'connection' | 'media' | 'chat' | 'customer-service' | 'acquisition';
