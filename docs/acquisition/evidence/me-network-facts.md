@@ -50,6 +50,7 @@
 ## 4. Faucet（阻塞点）
 
 - 页面：`https://www.mec.me/en-US/faucet`
+- 官方规则（页面 2026-12-18 抓取）：**每个地址每天（UTC+0 重置）限领 1 次，每次 2 MEC**；仅测试网、无实际价值。
 - 机制：Cloudflare Turnstile（sitekey `0x4AAAAAACNltceAyGWkpeCj`）+ 邮箱验证码；API base `https://mex0xzfdsaofficiagw1.meapi.live/faucet`；`GET /kyc/info?address=<addr>` 返回 `authLevel: "UNVERIFIED_AUTH"`。
 - 未绕过 Turnstile/邮箱验证。内置浏览器打开 faucet 快照超时，已放弃自动领水。
 
@@ -66,6 +67,7 @@
 ## 6. 解除阻塞所需的人工操作（二选一）
 
 1. 在浏览器打开 faucet，向 `deployer` 地址领测试币（部署 `CampaignRewardVault` 需要）；向 `merchant` 地址领测试币（`createCampaign` 的 `value = 单笔奖励 × 最大次数`）；向 `promoter` 或商家操作钱包领少量 gas（`settle` 的 gas 由商家/调用者支付）。随后执行 `contracts/script/Deploy.s.sol`，写入 `ME_REWARD_CONTRACT_ADDRESS` 并开启 `ACQUISITION_ENABLED=true`。
+   - **额度提示（重要）**：faucet 每地址每日 1 次、每次 **2 MEC**；当前 gasPrice 仅 7 wei，部署 + 数笔交易的 gas 可忽略。商家单日领到的 2 MEC **足够**创建预算 ≤ 1 MEC 的演示活动（例如在创建活动时把单笔奖励设为 `0.1 MEC`、最大次数 `5`，或 `1 MEC × 1`），无需等 3 天攒 5 MEC；若沿用冒烟脚本默认的 `1 MEC × 5 = 5 MEC` 预算，则需多日/多地址领币，不建议作为首次演示配置。
 2. 或提供一个已有测试网余额的私钥给部署者，仅用于部署与发测试交易（不进仓库）。
 
 ## 7. 官方文档补充（2026-12-18 抓取）

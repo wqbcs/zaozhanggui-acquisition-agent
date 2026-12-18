@@ -32,6 +32,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
    - deployer `0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5` (contract deployment gas)
    - merchant `0x49e4aD879F400B112a4A904799be96024E174683` (budget `value` + gas)
    - optionally promoter `0x2Ab2B4e342B59beDD90204c1294B9f47AbB560cD` (not required; payout arrives from vault)
+   - **Faucet rules (2026-12-18): 2 MEC per address per day (UTC reset).** Gas is negligible (gasPrice 7 wei), so one claim to the merchant is enough when the demo campaign budget is ≤ 1 MEC — create it with e.g. reward `0.1 MEC` × `5` conversions or `1 MEC` × `1`. Do not use the smoke-test default `1 MEC × 5 = 5 MEC` on the first live demo; it would take multiple days/addresses.
 2. **Deploy contract** — `cd contracts; $env:PRIVATE_KEY="<deployer key>"; forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --broadcast`. Record contract address + tx hash into `docs/acquisition/evidence/me-network-facts.md` and fill `ME_REWARD_CONTRACT_ADDRESS`.
 3. **Deploy / host the app** (choose one): Docker image on a VPS / ModelScope / Render, with env from `harbor-submission.md §3` and `ACQUISITION_ENABLED=true`. Verify `/health/ready` returns 200 and `/api/v1/acquisition/chain-config` shows `enabled: true, chain_id: 400, contract_address: 0x…`.
 4. **Run the full flow in a browser with an EIP-1193 wallet** (MetaMask etc.): approve → link → claim on phone → confirm conversion → budget tx CONFIRMED → activate → settlement SETTLED. Archive screenshots + tx hashes in `docs/acquisition/evidence/`.
