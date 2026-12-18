@@ -1,0 +1,59 @@
+# ME Network 测试网实测事实（A 组门禁）
+
+- 实测日期：2026-12-18（UTC+8）
+- 执行环境：Windows 本机，工具 `cast` / `curl`（foundry 1.7.1）
+- 结论：**只读 RPC、签名交易广播、本地合约冒烟可用；测试网真实部署与交易被「领水」阻塞，需人工在浏览器完成 faucet 验证。**未绕过任何验证码/风控，未编造任何交易哈希。
+
+## 1. 只读 RPC
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| RPC 地址 | `http://118.175.0.249:8545` | 可达 |
+| chain id | `cast chain-id --rpc-url http://118.175.0.249:8545` | `400`（`eth_chainId = 0x190`） |
+| gas price | `cast gas-price --rpc-url ...` | `0x7`（7 wei） |
+| 预置账户 | `eth_accounts` | 返回 11 个有余额账户 |
+| 未充值新地址余额 | `cast balance 0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5 --rpc-url ...` | `0` |
+
+对应配置：`ME_EVM_CHAIN_ID=400`，`ME_EVM_RPC_URL=http://118.175.0.249:8545`（服务端只读 RPC）。
+
+## 2. 交易发送能力
+
+| 方法 | 结果 | 结论 |
+|---|---|---|
+| `eth_sendTransaction`（`cast send --unlocked` 与原始 JSON-RPC 均试过，含预置账户） | 一律返回 `-32000 method handler crashed` | **不可用**：不能借预置账户代发 |
+| `eth_sendRawTransaction`（本地 `cast wallet new` 生成的新密钥签名） | RPC 正常受理，返回 `insufficient funds for gas * price + value` | **可用**：领水到新地址后即可部署/发交易 |
+| 常见测试助记词（anvil 默认等）解锁预置账户 | 推导地址与 `eth_accounts` 不匹配 | 无法复用预置账户余额 |
+
+因此产品路径固定为 **浏览器钱包（EIP-1193）签名 + 后端只读 RPC 核验**（ADR-02）；服务端不持有商家/推广员私钥。
+
+## 3. 区块浏览器
+
+- `https://www.explorer-testnet.me` 可达，但为 React SPA，未发现公开 Blockscout 兼容 REST API（`/api?module=...` 不可用）。
+- 处理：交易核验只走 JSON-RPC（`eth_getTransactionReceipt` 等）+ `eth_getTransactionByHash`；浏览器仅用于拼接 `ME_EXPLORER_TX_BASE_URL` 外链给用户查看。`public_chain_config()` 已同时返回 `explorer_tx_base_url` 供前端拼接。
+
+## 4. Faucet（阻塞点）
+
+- 页面：`https://www.mec.me/en-US/faucet`
+- 机制：Cloudflare Turnstile（sitekey `0x4AAAAAACNltceAyGWkpeCj`）+ 邮箱验证码；API base `https://mex0xzfdsaofficiagw1.meapi.live/faucet`；`GET /kyc/info?address=<addr>` 返回 `authLevel: "UNVERIFIED_AUTH"`。
+- 未绕过 Turnstile/邮箱验证。内置浏览器打开 faucet 快照超时，已放弃自动领水。
+
+## 5. 本地生成的测试钱包（仓库外 `.local-testnet/wallets.json`，勿入库）
+
+| 角色 | 地址 | 当前余额 |
+|---|---|---|
+| deployer（部署合约） | `0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5` | 0 |
+| merchant（商家钱包，绑定活动预算） | `0x49e4aD879F400B112a4A904799be96024E174683` | 0 |
+| promoter（推广员钱包，接收结算） | `0x2Ab2B4e342B59beDD90204c1294B9f47AbB560cD` | 0 |
+
+私钥仅保存在仓库外 `.local-testnet/wallets.json`，未写入仓库/文档/日志。
+
+## 6. 解除阻塞所需的人工操作（二选一）
+
+1. 在浏览器打开 faucet，向 `deployer` 地址领测试币（部署 `CampaignRewardVault` 需要）；向 `merchant` 地址领测试币（`createCampaign` 的 `value = 单笔奖励 × 最大次数`）；向 `promoter` 或商家操作钱包领少量 gas（`settle` 的 gas 由商家/调用者支付）。随后执行 `contracts/script/Deploy.s.sol`，写入 `ME_REWARD_CONTRACT_ADDRESS` 并开启 `ACQUISITION_ENABLED=true`。
+2. 或提供一个已有测试网余额的私钥给部署者，仅用于部署与发测试交易（不进仓库）。
+
+## 7. 本地已验证（不依赖测试网余额）
+
+- 本地 anvil（127.0.0.1:8546）部署 `CampaignRewardVault` 并完成 `createCampaign → settle → withdrawRemainder` 冒烟通过；Foundry 单测 29 项全部通过。
+- 后端 `tests/test_acquisition.py` 11 项端到端测试全部通过（monkeypatch 只读 RPC 回执），覆盖预算提交/失败重试/确认、转化确认/拒绝、结算核验/事件不匹配/错链恢复等。
+- 前端 `npm run build` 通过；`npm test` 35 项通过（含获客纯函数 8 项）。
