@@ -7,9 +7,9 @@
 | Project | 灶掌柜 · 实体商家获客 AI 运营 Agent (Acquisition Agent for offline merchants) |
 | Track | 1 · 链上金融与交易 (On-chain Finance & Transactions) |
 | Track fit | Reward escrow + per-conversion on-chain settlement, verifiable receipts, merchant-funded campaign budget |
-| Repository | `zaozhanggui/` (this repo), branch `feature/acquisition-agent-me` |
+| Repository | `zaozhanggui/` (this repo), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
 | Baseline commit (before this feature) | `8a9c671` |
-| Head commit | latest commit on `feature/acquisition-agent-me` at submission time (see `git log -1`) |
+| Head commit | `main` at tag `submission-20261221` (`24bdc1f` at the time of writing; re-tag if any later commit is added) |
 
 ---
 
@@ -105,10 +105,11 @@ No new services or processes: the acquisition module is a self-contained package
 
 | Check | Command | Result (2026-12-18) |
 |---|---|---|
-| Contract tests | `cd contracts && forge test` | 29 passed |
+| Contract tests | `cd contracts && forge test` (+ `forge fmt --check`, `forge build --sizes`) | 29 passed; fmt clean; runtime size 3,228 B (margin 21,348 B) |
+| Backend pure unit tests (ABI selectors/topics, calldata layout, conversion hash, all receipt verdict branches, RPC transport retries/errors) | `cd backend && pytest -q tests/test_acquisition_chain.py` | 19 passed |
 | Backend e2e (acquisition) | `cd backend && pytest -q tests/test_acquisition.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 11 passed |
 | Backend regression | `pytest -q tests/test_migrations.py tests/test_business_flow.py tests/test_worker.py` | 19 passed |
-| Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py` | All checks passed |
+| Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py backend/tests/test_acquisition_chain.py` | All checks passed |
 | Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
 | Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 35 passed (8 for acquisition pure helpers) |
 | Full-stack real-chain dry run (local Anvil, chain id 400) | `python scripts/local_anvil_full_flow_smoke.py` against uvicorn + worker + PostgreSQL + built SPA | **34 / 34 checks passed** (see below) |
@@ -182,7 +183,9 @@ zaozhanggui/
 ├─ backend/
 │  ├─ alembic/versions/0014_acquisition_campaigns.py
 │  ├─ app/acquisition/{models,schemas,service,routes,chain,keccak}.py
-│  └─ tests/test_acquisition.py            (11 e2e tests)
+│  └─ tests/
+│     ├─ test_acquisition.py               (11 e2e tests)
+│     └─ test_acquisition_chain.py         (19 pure unit tests: ABI, keccak, receipt verdicts, RPC)
 ├─ frontend/
 │  ├─ src/acquisition.ts                   API client, DTOs, EIP-1193 helpers, pure helpers
 │  ├─ src/acquisition.test.mjs             (8 tests)
