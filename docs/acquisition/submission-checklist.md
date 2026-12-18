@@ -33,7 +33,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
    - merchant `0x49e4aD879F400B112a4A904799be96024E174683` (budget `value` + gas)
    - optionally promoter `0x2Ab2B4e342B59beDD90204c1294B9f47AbB560cD` (not required; payout arrives from vault)
    - **Faucet rules (2026-12-18): 2 MEC per address per day (UTC reset).** Gas is negligible (gasPrice 7 wei), so one claim to the merchant is enough when the demo campaign budget is ≤ 1 MEC — create it with e.g. reward `0.1 MEC` × `5` conversions or `1 MEC` × `1`. Do not use the smoke-test default `1 MEC × 5 = 5 MEC` on the first live demo; it would take multiple days/addresses.
-2. **Deploy contract** — `cd contracts; $env:PRIVATE_KEY="<deployer key>"; forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --broadcast`. Record contract address + tx hash into `docs/acquisition/evidence/me-network-facts.md` and fill `ME_REWARD_CONTRACT_ADDRESS`.
+2. **Deploy contract** — `cd contracts; forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --private-key "<deployer key>" --sender 0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5 --broadcast`（Foundry 1.7+ 需显式 `--sender` 与 `--private-key`，仅设 `$env:PRIVATE_KEY` 会报 default sender 错误）。Record contract address + tx hash into `docs/acquisition/evidence/me-network-facts.md` and fill `ME_REWARD_CONTRACT_ADDRESS`.
 3. **Deploy / host the app** (choose one): Docker image on a VPS / ModelScope / Render, with env from `harbor-submission.md §3` and `ACQUISITION_ENABLED=true`. Verify `/health/ready` returns 200 and `/api/v1/acquisition/chain-config` shows `enabled: true, chain_id: 400, contract_address: 0x…`.
 4. **Run the full flow in a browser with an EIP-1193 wallet** (MetaMask etc.): approve → link → claim on phone → confirm conversion → budget tx CONFIRMED → activate → settlement SETTLED. Archive screenshots + tx hashes in `docs/acquisition/evidence/`.
 5. **Record the demo video** (3–5 min) following `demo-script.md`; upload (YouTube/Loom/Bilibili unlisted) and put the link in the submission form.
@@ -45,7 +45,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 
 | Criterion | Pts | Where we stand |
 |---|---|---|
-| Technical implementation (30) | 30 | Contract 29 tests, backend 11 e2e + 19 regression, frontend build + 35 tests, worker reconciliation with retries — full code complete; live testnet tx pending faucet |
+| Technical implementation (30) | 30 | Contract 29 tests, backend 14 e2e + 19 unit + 12 migration tests, frontend build + 35 tests, locked worker reconciliation with tx-history retries — full code complete; live testnet tx pending faucet |
 | ME application (25) | 25 | Real chain 400 RPC, contract escrow + payout, receipt/event verification, explorer links, wallet chain switch/add, configurable network & currency; live deployment address pending |
 | Product value (20) | 20 | Real merchant acquisition loop (draft → approve → share → redeem → pay promoter); two-column off-chain vs on-chain dashboard; no CNY↔token confusion |
 | Innovation (15) | 15 | Agent-drafted campaign with human-approved hash, privacy-first anonymous attribution, server-verified on-chain payout, failure-state machine (PENDING/UNKNOWN/FAILED) |

@@ -118,7 +118,7 @@ The acquisition e2e tests create isolated schemas per test and monkeypatch only 
 
 #### Full-stack real-chain dry run (evidence: `docs/acquisition/evidence/local-fullstack-anvil-flow.md`)
 
-Because the ME testnet faucet requires a manual Turnstile + email step, we additionally ran the **entire product stack for real** on a local Anvil EVM chain configured with `--chain-id 400` and the real `CampaignRewardVault` bytecode: uvicorn serving the built SPA + API, the worker on its 15 s reconcile loop, PostgreSQL with migration `0014`, and `cast send` signing the exact `to/data/value` returned by the backend `chain/prepare` and `settlement/prepare` endpoints. The smoke script verified 34 checks end to end: store profile → template draft → create/approve/edit-revoke/re-approve → links → `createCampaign` broadcast → worker receipt + `CampaignCreated` verification → `CONFIRMED` → campaign activation → anonymous public page view/claim (with dedupe) → merchant confirms conversion → `settle` broadcast → worker receipt + `RewardPaid` verification → `SETTLED`, promoter balance `+1 MEC`, `conversionUsed(hash) == true`, duplicate settlement rejected with 409, two-column summary correct, campaign end, admin diagnostics. The merchant workspace and the anonymous `/c/{token}` page were also loaded in a real browser and their rendered states verified. Desktop screenshots, mobile screenshots (390×844) of the public page before and after claiming, a section-by-section set are stored in `docs/acquisition/evidence/screenshots/`, and a 35-second silent screen recording of the same local walkthrough is in `docs/acquisition/evidence/local-stack-walkthrough.mp4` (captured with headless Google Chrome against the same local stack — clearly labelled as local, not ME testnet, and not a substitute for the narrated wallet demo). This is clearly labelled as a **local chain** dry run, not as a ME testnet transaction.
+Because the ME testnet faucet requires a manual Turnstile + email step, we additionally ran the **entire product stack for real** on a local Anvil EVM chain configured with `--chain-id 400` and the real `CampaignRewardVault` bytecode: uvicorn serving the built SPA + API, the worker on its 15 s reconcile loop, PostgreSQL migrated to `0015_acquisition_tx_history`, and `cast send` signing the exact `to/data/value` returned by the backend `chain/prepare` and `settlement/prepare` endpoints. The smoke script verified 34 checks end to end: store profile → template draft → create/approve/edit-revoke/re-approve → links → `createCampaign` broadcast → worker receipt + `CampaignCreated` verification → `CONFIRMED` → campaign activation → anonymous public page view/claim (with dedupe) → merchant confirms conversion → `settle` broadcast → worker receipt + `RewardPaid` verification → `SETTLED`, promoter balance `+1 MEC`, `conversionUsed(hash) == true`, duplicate settlement rejected with 409, two-column summary correct, campaign end, admin diagnostics. The merchant workspace and the anonymous `/c/{token}` page were also loaded in a real browser and their rendered states verified. Desktop screenshots, mobile screenshots (390×844) of the public page before and after claiming, a section-by-section set are stored in `docs/acquisition/evidence/screenshots/`, and a 35-second silent screen recording of the same local walkthrough is in `docs/acquisition/evidence/local-stack-walkthrough.mp4` (captured with headless Google Chrome against the same local stack — clearly labelled as local, not ME testnet, and not a substitute for the narrated wallet demo). This is clearly labelled as a **local chain** dry run, not as a ME testnet transaction.
 
 ### Run the full product locally
 
@@ -151,9 +151,10 @@ Deploy the contract (requires a funded deployer key from the ME faucet):
 
 ```powershell
 cd contracts
-$env:PRIVATE_KEY="<deployer private key>"
-forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --broadcast
+forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --private-key "<deployer private key>" --sender 0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5 --broadcast
 ```
+
+Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` raises a default-sender error.
 
 ---
 
@@ -169,7 +170,7 @@ forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --broadcast
 
 **Limitations / pending (not claimed as done):**
 
-- Live testnet contract deployment, `createCampaign` and `settle` transactions have **not** been broadcast on ME testnet yet: they are blocked on obtaining testnet MEC via the faucet (manual Turnstile + email step; official docs also list Discord/contacting the team) — or on a funded testnet key. The contract and the full verification pipeline were instead run end-to-end on a local Anvil chain with chain id 400 through the real HTTP server and worker (34/34 checks, see above), plus 29 Foundry tests and 11 backend e2e tests.
+- Live testnet contract deployment, `createCampaign` and `settle` transactions have **not** been broadcast on ME testnet yet: they are blocked on obtaining testnet MEC via the faucet (manual Turnstile + email step; official docs also list Discord/contacting the team) — or on a funded testnet key. The contract and the full verification pipeline were instead run end-to-end on a local Anvil chain with chain id 400 through the real HTTP server and worker (34/34 checks, see above), plus 29 Foundry tests, 14 backend e2e tests and 12 migration tests (33 acquisition tests total including 19 pure unit tests).
 - The development machine has no browser wallet extension, so the EIP-1193 signing path is verified by type-check/build, code review and the DOM-driven browser walkthrough of the workspace and public page — not yet by a live wallet recording. The exact calldata/value produced by the backend was signed and broadcast unchanged on the local Anvil chain.
 - `ACQUISITION_ENABLED` defaults to `false`; the hosted demo deployment is not yet published.
 

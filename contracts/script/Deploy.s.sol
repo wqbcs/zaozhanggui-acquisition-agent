@@ -8,7 +8,7 @@ interface Vm {
     function stopBroadcast() external;
 }
 
-/// @notice Deploy script: `forge script script/Deploy.s.sol:Deploy --rpc-url $RPC --private-key $PK --broadcast`
+/// @notice Deploy script: `forge script script/Deploy.s.sol:Deploy --rpc-url $RPC --private-key $PK --sender $DEPLOYER --broadcast`
 /// @dev The deployer key is only ever supplied on the command line / local env and must never be
 ///      placed in server environment variables or committed to the repository.
 contract Deploy {
