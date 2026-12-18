@@ -9,6 +9,7 @@ from ..models import (SourceScope, SyncBatch, SyncPartition, TaskEvent, TaskRow,
 from ..services.common import now, scope_values
 
 CAPABILITIES = ["check_connection", "sync_store", "build_daily_report", "propose_package", "agent_turn"]
+DEPLOYMENT_VERSION = "mvp-2026-11-17"
 TERMINAL = {"succeeded", "partial", "failed", "blocked", "cancelled", "timed_out"}
 RUN_STATUS = {"succeeded": "SUCCEEDED", "partial": "PARTIAL", "failed": "FAILED",
               "blocked": "FAILED", "cancelled": "CANCELLED", "timed_out": "TIMED_OUT"}
@@ -27,7 +28,7 @@ class Lease:
 
 
 def register_worker(session, *, instance_key=None):
-    worker = WorkerHeartbeat(id=uuid4(), instance_key=instance_key or str(uuid4()), deployment_version="mvp-2026-11-17",
+    worker = WorkerHeartbeat(id=uuid4(), instance_key=instance_key or str(uuid4()), deployment_version=DEPLOYMENT_VERSION,
                              started_at=now(), heartbeat_at=now(), status="RUNNING", capabilities=CAPABILITIES)
     session.add(worker)
     session.flush()

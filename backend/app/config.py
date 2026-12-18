@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr
@@ -52,6 +53,20 @@ class Settings(BaseSettings):
     media_daily_call_limit: int = Field(default=20, ge=1, le=1000)
     media_storage_limit_mb: int = Field(default=2048, ge=100, le=102400)
     media_ffmpeg_threads: int = Field(default=1, ge=1, le=2)
+    # Acquisition agent + ME Network reward settlement (default OFF; see docs/01-架构设计.md §11)
+    acquisition_enabled: bool = False
+    me_network_name: str = ""
+    me_evm_chain_id: int | None = None
+    me_evm_rpc_url: SecretStr | None = None
+    me_public_rpc_url: str | None = None
+    me_explorer_tx_base_url: str = ""
+    me_reward_contract_address: str = ""
+    me_native_currency_name: str = ""
+    me_native_currency_symbol: str = ""
+    me_native_currency_decimals: int = Field(default=18, ge=0, le=36)
+    me_tx_confirmations: int = Field(default=1, ge=1, le=64)
+    acquisition_public_rate_limit: int = Field(default=20, ge=1, le=600)
+    acquisition_retention_days: int = Field(default=30, ge=1, le=3650)
 
     def validate_runtime(self) -> None:
         if len(self.session_secret.get_secret_value()) < 32:
@@ -73,6 +88,21 @@ class Settings(BaseSettings):
                 raise ValueError("生产环境抖音授权回调必须使用 HTTPS")
         if self.app_env == "production" and urlsplit(self.douyin_open_base).scheme != "https":
             raise ValueError("生产环境 DOUYIN_OPEN_BASE 必须使用 HTTPS")
+        if self.acquisition_enabled:
+            if not self.me_network_name.strip():
+                raise ValueError("启用获客功能时 ME_NETWORK_NAME 必填")
+            if self.me_evm_chain_id is None or self.me_evm_chain_id <= 0:
+                raise ValueError("启用获客功能时 ME_EVM_CHAIN_ID 必须为正整数")
+            rpc = self.me_evm_rpc_url.get_secret_value().strip() if self.me_evm_rpc_url else ""
+            parsed_rpc = urlsplit(rpc)
+            if parsed_rpc.scheme not in {"http", "https"} or not parsed_rpc.hostname:
+                raise ValueError("启用获客功能时 ME_EVM_RPC_URL 必须为有效的 HTTP(S) 地址")
+            if not re.fullmatch(r"0x[0-9a-fA-F]{40}", self.me_reward_contract_address.strip()):
+                raise ValueError("启用获客功能时 ME_REWARD_CONTRACT_ADDRESS 必须为 0x 开头的 40 位十六进制合约地址")
+            if self.me_explorer_tx_base_url:
+                explorer = urlsplit(self.me_explorer_tx_base_url)
+                if explorer.scheme not in {"http", "https"} or not explorer.hostname or explorer.query or explorer.fragment:
+                    raise ValueError("ME_EXPLORER_TX_BASE_URL 必须为不含查询参数和片段的 HTTP(S) 地址")
 
     model_config = SettingsConfigDict(
         env_file=".env",

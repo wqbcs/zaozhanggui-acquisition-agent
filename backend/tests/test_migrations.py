@@ -37,6 +37,9 @@ TABLES = {
     "cost_worksheets", "cost_worksheet_versions", "cost_worksheet_confirmations",
     "analytics_daily", "analytics_imports",
     "connection_credentials", "connection_oauth_states",
+    "acquisition_profiles", "acquisition_campaigns", "acquisition_campaign_versions",
+    "acquisition_referral_links", "acquisition_events", "acquisition_conversions",
+    "acquisition_settlements",
 }
 
 

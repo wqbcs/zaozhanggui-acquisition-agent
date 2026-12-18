@@ -21,3 +21,5 @@ from .customer_service.models import CustomerConversation, CustomerMessage, Cust
 from .costing.models import CostWorksheet, CostWorksheetConfirmation, CostWorksheetVersion  # noqa: E402,F401
 from .analytics.models import AnalyticsDaily, AnalyticsImport  # noqa: E402,F401
 from .douyin.oauth_models import ConnectionCredential, ConnectionOAuthState  # noqa: E402,F401
+from .acquisition.models import (AcquisitionCampaign, AcquisitionCampaignVersion, AcquisitionConversion,  # noqa: E402,F401
+                                 AcquisitionEvent, AcquisitionProfile, AcquisitionReferralLink, AcquisitionSettlement)

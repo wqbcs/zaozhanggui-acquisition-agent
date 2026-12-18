@@ -1,8 +1,10 @@
 import argparse
+import logging
 import time
 import signal
 import threading
 
+from .acquisition import service as acquisition_service
 from .db import SessionLocal
 from .repositories import SqlAlchemyTaskRepository, TaskRepository
 from .config import get_settings
@@ -12,6 +14,8 @@ from .runtime.scheduler import enqueue_due
 from .models import WorkerHeartbeat
 from .services.common import now
 
+logger = logging.getLogger("zzg.worker")
+
 
 def run_once(repository: TaskRepository) -> bool:
     task = repository.claim_next()
@@ -19,6 +23,22 @@ def run_once(repository: TaskRepository) -> bool:
         return False
     repository.complete(task.task_id, f"Deterministic result for: {task.goal}")
     return True
+
+
+def reconcile_acquisition(settings) -> None:
+    """Verify pending ME Network receipts on the existing 15s schedule tick.
+
+    Isolated so a chain/RPC failure can never stall the task queue loop.
+    """
+    if not getattr(settings, "acquisition_enabled", False):
+        return
+    try:
+        with SessionLocal.begin() as session:
+            summary = acquisition_service.reconcile_chain(session, settings)
+        if summary.get("budget_checked") or summary.get("settlement_checked"):
+            logger.info("acq.reconcile.tick %s", summary)
+    except Exception:  # pragma: no cover - defensive isolation for the background loop
+        logger.exception("acq.reconcile.tick_failed")
 
 
 def main() -> None:
@@ -33,6 +53,7 @@ def main() -> None:
 
     if args.once:
         process_one(SessionLocal, settings, worker_id)
+        reconcile_acquisition(settings)
         return
 
     stopping = threading.Event()
@@ -44,6 +65,7 @@ def main() -> None:
             if time.monotonic() >= next_schedule_tick:
                 with SessionLocal.begin() as session:
                     enqueue_due(session)
+                reconcile_acquisition(settings)
                 next_schedule_tick = time.monotonic() + 15
             if not process_one(SessionLocal, settings, worker_id):
                 stopping.wait(max(0.1,args.poll_seconds))

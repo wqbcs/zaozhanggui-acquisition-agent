@@ -1,8 +1,11 @@
 from datetime import date, timedelta
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from uuid import UUID
 
+from alembic.config import Config as AlembicConfig
+from alembic.script import ScriptDirectory
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select, text
@@ -12,7 +15,7 @@ from .db import SessionLocal
 from .identity import COOKIE_NAME, authenticate, login, session_token
 from .models import (AuthSession, DailyReport, DraftExport, Notification, PackageDraft, SourceScope,
                      PlatformProduct, TaskEvent, TaskRow, WorkerHeartbeat)
-from .runtime.queue import TERMINAL, enqueue, task_json
+from .runtime.queue import DEPLOYMENT_VERSION, TERMINAL, enqueue, task_json
 from .security import digest
 from .services import connections, packages, reports as report_service
 from .services.common import active_source_ids, audit, fail, idempotent, now, scoped, source_for
@@ -29,6 +32,17 @@ from .costing.routes import router as costing_router
 from .analytics.routes import router as analytics_router
 from .growth.routes import router as growth_router
 from .douyin.routes import router as douyin_router
+from .acquisition.routes import admin_router as acquisition_admin_router, router as acquisition_router
+
+
+@lru_cache(maxsize=1)
+def migration_head() -> str:
+    """Resolve the single Alembic head so /health/ready never hardcodes a revision id."""
+    backend_root = Path(__file__).resolve().parents[1]
+    config = AlembicConfig(str(backend_root / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_root / "alembic"))
+    heads = ScriptDirectory.from_config(config).get_heads()
+    return heads[0] if len(heads) == 1 else ""
 
 
 def create_app(repository=None, *, session_factory=None, settings=None):
@@ -50,6 +64,8 @@ def create_app(repository=None, *, session_factory=None, settings=None):
     application.include_router(analytics_router)
     application.include_router(growth_router)
     application.include_router(douyin_router)
+    application.include_router(acquisition_router)
+    application.include_router(acquisition_admin_router)
 
     @application.middleware("http")
     async def security_headers(request,call_next):
@@ -83,8 +99,9 @@ def create_app(repository=None, *, session_factory=None, settings=None):
     def readiness(session):
         session.execute(text("SELECT 1"))
         revision=session.scalar(text("SELECT version_num FROM alembic_version"))
-        worker=session.scalar(select(WorkerHeartbeat.id).where(WorkerHeartbeat.status=="RUNNING",WorkerHeartbeat.deployment_version=="mvp-2026-11-17",WorkerHeartbeat.heartbeat_at>now()-timedelta(seconds=45)).limit(1))
-        migration=revision=="0013_douyin_oauth"
+        worker=session.scalar(select(WorkerHeartbeat.id).where(WorkerHeartbeat.status=="RUNNING",WorkerHeartbeat.deployment_version==DEPLOYMENT_VERSION,WorkerHeartbeat.heartbeat_at>now()-timedelta(seconds=45)).limit(1))
+        head=migration_head()
+        migration=bool(head) and revision==head
         worker_ready=bool(worker)
         return {"status":"ok" if migration and worker_ready else "not_ready",
                 "database":True,"migration":migration,"worker":worker_ready}
