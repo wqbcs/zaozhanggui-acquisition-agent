@@ -42,7 +42,7 @@ contract CampaignRewardVault {
         address merchant,
         uint256 amount
     );
-    event CampaignClosed(bytes32 indexed campaignId, address indexed merchant, uint256 remainingBalance);
+    event CampaignClosed(bytes32 indexed campaignId, address indexed merchant);
     event RemainderWithdrawn(bytes32 indexed campaignId, address indexed merchant, uint256 amount);
 
     error InvalidCampaignId();
@@ -134,7 +134,7 @@ contract CampaignRewardVault {
         if (campaign.closed) revert CampaignIsClosed();
 
         campaign.closed = true;
-        emit CampaignClosed(campaignId, msg.sender, campaign.balance);
+        emit CampaignClosed(campaignId, msg.sender);
     }
 
     /// @notice Withdraw the unused balance after the campaign is closed or expired. Merchant only.

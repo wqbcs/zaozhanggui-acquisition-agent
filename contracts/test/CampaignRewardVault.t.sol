@@ -353,11 +353,10 @@ contract CampaignRewardVaultTest {
 
         require(vault.getCampaign(CAMPAIGN_ID).closed, "closed");
         require(logs.length == 1, "one log");
-        require(logs[0].topics[0] == keccak256("CampaignClosed(bytes32,address,uint256)"), "sig");
+        require(logs[0].topics[0] == keccak256("CampaignClosed(bytes32,address)"), "sig");
         require(logs[0].topics[1] == CAMPAIGN_ID, "campaignId");
         require(logs[0].topics[2] == bytes32(uint256(uint160(merchant))), "merchant");
-        (uint256 remaining) = abi.decode(logs[0].data, (uint256));
-        require(remaining == BUDGET, "remaining balance");
+        require(logs[0].data.length == 0, "no data");
     }
 
     function test_close_revertsForUnknownCampaignAndDoubleClose() public {
