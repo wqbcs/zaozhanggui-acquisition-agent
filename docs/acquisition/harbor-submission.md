@@ -193,12 +193,14 @@ zaozhanggui/
 │  ├─ src/pages/PublicCampaignPage.tsx     public /c/{token} page
 │  └─ src/acquisition.css
 ├─ scripts/local_anvil_full_flow_smoke.py  reproducible real-HTTP + real-chain dry run (Anvil chain id 400)
+├─ scripts/me_testnet_readonly_probe.py   read-only probe of the real ME testnet RPC via backend chain.py
 └─ docs/acquisition/
    ├─ harbor-submission.md                 this document
    ├─ demo-script.md                       demo video shot list
    ├─ submission-checklist.md              submission checklist & manual steps
    └─ evidence/
       ├─ me-network-facts.md               ME testnet facts, official docs notes & faucet blocker
+      ├─ me-testnet-readonly-probe.json    real ME RPC read-only probe via backend chain.py (no tx sent)
       ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
       ├─ screenshots/                      real-Chrome desktop & mobile UI screenshots (local stack)
       ├─ local-stack-walkthrough.mp4       35 s silent local walkthrough recording (not the final demo)

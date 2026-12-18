@@ -1,0 +1,25 @@
+{
+  "probe_started_utc": "2026-12-18T07:37:33.250367+00:00",
+  "probe_finished_utc": "2026-12-18T07:37:44.690585+00:00",
+  "mode": "read-only (no transactions sent, no wallet or funds required)",
+  "rpc_url": "http://118.175.0.249:8545",
+  "chain_id": 400,
+  "block_height_before": 5910051,
+  "block_height_after": 5910051,
+  "block_delta_over_interval": 0,
+  "sample_interval_seconds": 2.0,
+  "gas_price_wei": 7,
+  "latest_block": {
+    "number": 5910052,
+    "hash": "0x84bff7742c8112df0baa014dffd8cd8b7391d844fb855a8c972bbbf17113a007",
+    "timestamp": 1797579457,
+    "tx_count": 1
+  },
+  "absent_tx_probe": {
+    "tx_hash": "0xabababababababababababababababababababababababababababababababab",
+    "fetch_transaction_is_none": true,
+    "fetch_receipt_is_none": true,
+    "explorer_url": "https://www.explorer-testnet.me/tx/0xabababababababababababababababababababababababababababababababab"
+  },
+  "helper": "backend/app/acquisition/chain.py (same RPC client and parsers used by the worker)"
+}

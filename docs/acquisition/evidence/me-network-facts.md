@@ -16,6 +16,20 @@
 
 对应配置：`ME_EVM_CHAIN_ID=400`，`ME_EVM_RPC_URL=http://118.175.0.249:8545`（服务端只读 RPC）。
 
+### 1.1 后端链模块对 ME 测试网的只读实测（2026-12-18）
+
+脚本：`scripts/me_testnet_readonly_probe.py`；结果：`docs/acquisition/evidence/me-testnet-readonly-probe.json`。脚本直接导入 `backend/app/acquisition/chain.py`（worker 使用的同一套 RPC 客户端与解析器），不发送任何交易、不需要钱包或余额：
+
+| 项 | 结果 |
+|---|---|
+| `fetch_chain_id` | `400`（与期望一致） |
+| 区块高度（间隔 2 s 两次采样） | `5,910,051 → 5,910,051`（本次 2 s 窗口内未出新块；紧随其后的最新块为 `5,910,052`，此前一次探针亦观察到 `5,910,040 → 5,910,041`，链在持续出块、间隔非严格固定） |
+| `eth_gasPrice` | `7 wei` |
+| 最新区块（落盘时） | number `5,910,052`，hash `0x84bf…a007`，`tx_count = 1`（测试网确有交易） |
+| 不存在交易哈希（`0xabab…ab`） | `fetch_transaction` / `fetch_receipt` 均返回 `None`，`explorer_tx_url` 正常拼接 ME 浏览器链接 |
+
+说明：这是只读网络证据，证明链上读取/回执缺失处理对真实 ME RPC 可用；**不包含任何由本团队发起的交易**。
+
 ## 2. 交易发送能力
 
 | 方法 | 结果 | 结论 |

@@ -21,6 +21,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Frontend build + 35 tests (8 acquisition) | ✅ | `npm run build`, `npm test` |
 | Design docs updated (architecture ADR-10/11/12, routes, error codes, testnet facts) | ✅ | `docs/01-架构设计.md`, `docs/04-任务分解与里程碑.md` |
 | ME testnet facts evidence (RPC chain 400, `eth_sendTransaction` / `eth_signTransaction` / `eth_sign` unavailable, prefunded accounts not usable, faucet blocker, official docs: symbol `MEC`) | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` |
+| Read-only probe of real ME testnet RPC through backend `chain.py` (chain id 400, block growth, gas price, latest block, missing-tx handling, explorer URL) — no transactions sent | ✅ | `scripts/me_testnet_readonly_probe.py`, `docs/acquisition/evidence/me-testnet-readonly-probe.json` |
 | English submission description | ✅ | `zaozhanggui/docs/acquisition/harbor-submission.md` |
 | Demo script | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
 
