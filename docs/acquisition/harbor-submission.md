@@ -9,7 +9,7 @@
 | Track fit | Reward escrow + per-conversion on-chain settlement, verifiable receipts, merchant-funded campaign budget |
 | Repository | `zaozhanggui/` (this repo), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
 | Baseline commit (before this feature) | `8a9c671` |
-| Head commit | `main` at tag `submission-20261221` (`24bdc1f` at the time of writing; re-tag if any later commit is added) |
+| Head commit | Annotated tag `submission-20261221` on `main` (always points at the final submission commit; verify with `git show --no-patch submission-20261221`). A ready-to-upload source archive is produced with `git archive`. |
 
 ---
 

@@ -23,8 +23,10 @@
 | `eth_sendTransaction`（`cast send --unlocked` 与原始 JSON-RPC 均试过，含预置账户） | 一律返回 `-32000 method handler crashed` | **不可用**：不能借预置账户代发 |
 | `eth_sendRawTransaction`（本地 `cast wallet new` 生成的新密钥签名） | RPC 正常受理，返回 `insufficient funds for gas * price + value` | **可用**：领水到新地址后即可部署/发交易 |
 | 常见测试助记词（anvil 默认等）解锁预置账户 | 推导地址与 `eth_accounts` 不匹配 | 无法复用预置账户余额 |
+| 预置账户余额复核（2026-12-18） | 11 个账户中 8 个有余额（如 `0xca53…e6d3` ≈ 10,010 MEC、`0x5e61…7915` ≈ 9,806 MEC），但均非本机密钥 | 只能看不能用 |
+| 其它节点端签名方法：`eth_signTransaction`、`eth_sign`、`personal_sign`、`personal_listAccounts`、`personal_unlockAccount` | `-32601 method does not exist` 或 `-32000 method handler crashed`；`rpc_modules` 仅 `eth/net/rpc/web3`，`web3_clientVersion` 为 Go 开发构建 | **不可用**：节点未开放任何代签能力；用完整字段（legacy 与 EIP-1559、带 nonce/chainId）重试 `eth_sendTransaction` 仍崩溃 |
 
-因此产品路径固定为 **浏览器钱包（EIP-1193）签名 + 后端只读 RPC 核验**（ADR-02）；服务端不持有商家/推广员私钥。
+因此产品路径固定为 **浏览器钱包（EIP-1193）签名 + 后端只读 RPC 核验**（ADR-02）；服务端不持有商家/推广员私钥。唯一解锁路径是官方 faucet / Discord / 开发团队领 MEC 到自有地址。
 
 ## 3. 区块浏览器
 
@@ -52,7 +54,7 @@
 1. 在浏览器打开 faucet，向 `deployer` 地址领测试币（部署 `CampaignRewardVault` 需要）；向 `merchant` 地址领测试币（`createCampaign` 的 `value = 单笔奖励 × 最大次数`）；向 `promoter` 或商家操作钱包领少量 gas（`settle` 的 gas 由商家/调用者支付）。随后执行 `contracts/script/Deploy.s.sol`，写入 `ME_REWARD_CONTRACT_ADDRESS` 并开启 `ACQUISITION_ENABLED=true`。
 2. 或提供一个已有测试网余额的私钥给部署者，仅用于部署与发测试交易（不进仓库）。
 
-## 6. 官方文档补充（2026-12-18 抓取）
+## 7. 官方文档补充（2026-12-18 抓取）
 
 来源：<https://docs.mec.me/docs/development-guides/for-developers/>（ME Hub Development Guide，文档版本 v2.0.0，更新于 2026-02-09）与 <https://www.mec.me/zh-TW/developer-center>（开发者中心）。
 
@@ -67,8 +69,9 @@
 
 > 官方文档同时说明测试网/浏览器功能仍在建设中；如评审前仍无法自动领水，可在本仓库证据中同时提交本地 Anvil（chain 400）全链路实测记录（`local-fullstack-anvil-flow.md`）作为可核验的补充证据，但不会将其冒充为 ME 测试网交易。
 
-## 7. 本地已验证（不依赖测试网余额）
+## 8. 本地已验证（不依赖测试网余额）
 
 - 本地 anvil（127.0.0.1:8546，`--chain-id 400`）部署 `CampaignRewardVault` 并完成 `createCampaign → settle → withdrawRemainder` 冒烟通过；随后又以完整产品栈（uvicorn + worker + PG + 构建后前端）跑通 34 项真实 HTTP/真实链上交易核验，见 `local-fullstack-anvil-flow.md`。Foundry 单测 29 项全部通过。
 - 后端 `tests/test_acquisition.py` 11 项端到端测试全部通过（monkeypatch 只读 RPC 回执），覆盖预算提交/失败重试/确认、转化确认/拒绝、结算核验/事件不匹配/错链恢复等。
 - 前端 `npm run build` 通过；`npm test` 35 项通过（含获客纯函数 8 项）。
+- 后端全量 `pytest` 回归（本地 PostgreSQL）：获客相关 30 项全部通过；Windows 上仅有 9 项既有 Linux 专用用例失败（`test_modelscope_compatibility.py` 依赖 `fcntl` / `os.chown`，与本次改动无关）。`test_chat_provider.py` 计时用例出现过一次偶发失败，单独重跑通过。

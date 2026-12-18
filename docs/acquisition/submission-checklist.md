@@ -12,12 +12,13 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Real-browser walkthrough of merchant workspace + anonymous public page (rendered AX text; built-in browser viewport is 0×0 so no screenshots) | ✅ | `docs/acquisition/evidence/local-fullstack-anvil-flow.md §3` |
 | Backend module (7 tables, migration `0014`, service, routes, chain verifier, worker reconcile) | ✅ | `backend/app/acquisition/`, commit `56b0f99` |
 | Backend e2e tests 11 + chain pure unit tests 19 + regression 19, ruff clean | ✅ | `backend/tests/test_acquisition_chain.py`, `test_acquisition.py`, commit `24bdc1f` |
+| Full backend `pytest` regression on local PostgreSQL (Windows) | ✅ | 30/30 acquisition tests pass; only 9 pre-existing Linux-only tests fail (`fcntl` / `os.chown` in `test_modelscope_compatibility.py`) |
 | Contract fmt clean, runtime size 3,228 B (well within EIP-170 margin) | ✅ | `forge fmt --check`, `forge build --sizes` |
 | Merged to default branch `main` + annotated tag `submission-20261221` | ✅ | `git log --oneline main`, `git tag -l` |
 | Frontend workspace (7 sections), public page `/c/{token}`, EIP-1193 wallet flow, QR | ✅ | `frontend/src/`, commit `a685bd5` |
 | Frontend build + 35 tests (8 acquisition) | ✅ | `npm run build`, `npm test` |
 | Design docs updated (architecture ADR-10/11/12, routes, error codes, testnet facts) | ✅ | `docs/01-架构设计.md`, `docs/04-任务分解与里程碑.md` |
-| ME testnet facts evidence (RPC chain 400, `eth_sendTransaction` unavailable, faucet blocker, official docs: symbol `MEC`) | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` |
+| ME testnet facts evidence (RPC chain 400, `eth_sendTransaction` / `eth_signTransaction` / `eth_sign` unavailable, prefunded accounts not usable, faucet blocker, official docs: symbol `MEC`) | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` |
 | English submission description | ✅ | `zaozhanggui/docs/acquisition/harbor-submission.md` |
 | Demo script | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
 
