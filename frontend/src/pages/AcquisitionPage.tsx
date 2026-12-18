@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Badge, EmptyState, ErrorBox, Loading } from '../components/UI';
 import { Icon } from '../components/Icon';
@@ -19,6 +19,25 @@ interface EditorState {
 }
 
 interface DraftMeta { mode: 'TEMPLATE' | 'MODEL'; model: string | null; fallback: string | null; missing: string[] }
+interface PendingBudgetReport { campaignId: string; txHash: string; prepared: AcqPreparedBudget }
+interface PendingSettlementReport { campaignId: string; settlementId: string; txHash: string; prepared: AcqPreparedSettlement }
+
+const PENDING_REPORT_STORAGE_KEY = 'zzg.acq.pending-reports';
+
+function readPendingReports(): { budget: PendingBudgetReport[]; settlement: PendingSettlementReport[] } {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_REPORT_STORAGE_KEY);
+    if (!raw) return { budget: [], settlement: [] };
+    const parsed = JSON.parse(raw) as { budget?: unknown; settlement?: unknown } | null;
+    const budget = (Array.isArray(parsed?.budget) ? parsed.budget as Partial<PendingBudgetReport>[] : [])
+      .filter(item => item && typeof item.campaignId === 'string' && typeof item.txHash === 'string' && item.prepared) as PendingBudgetReport[];
+    const settlement = (Array.isArray(parsed?.settlement) ? parsed.settlement as Partial<PendingSettlementReport>[] : [])
+      .filter(item => item && typeof item.campaignId === 'string' && typeof item.settlementId === 'string' && typeof item.txHash === 'string' && item.prepared) as PendingSettlementReport[];
+    return { budget, settlement };
+  } catch {
+    return { budget: [], settlement: [] };
+  }
+}
 
 function newEditor(): EditorState {
   const start = new Date();
@@ -91,6 +110,19 @@ export function AcquisitionPage() {
   const [preparedBudget, setPreparedBudget] = useState<AcqPreparedBudget | null>(null);
   const [preparedSettlement, setPreparedSettlement] = useState<AcqPreparedSettlement | null>(null);
   const [activeSettlementId, setActiveSettlementId] = useState<string | null>(null);
+  const [pendingBudgetReports, setPendingBudgetReports] = useState<PendingBudgetReport[]>(() => readPendingReports().budget);
+  const [pendingSettlementReports, setPendingSettlementReports] = useState<PendingSettlementReport[]>(() => readPendingReports().settlement);
+  const selectedIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    try {
+      if (pendingBudgetReports.length || pendingSettlementReports.length) {
+        window.sessionStorage.setItem(PENDING_REPORT_STORAGE_KEY, JSON.stringify({ budget: pendingBudgetReports, settlement: pendingSettlementReports }));
+      } else {
+        window.sessionStorage.removeItem(PENDING_REPORT_STORAGE_KEY);
+      }
+    } catch { /* sessionStorage may be unavailable; the in-memory report still protects this page session. */ }
+  }, [pendingBudgetReports, pendingSettlementReports]);
 
   const symbol = chainConfig?.currency.symbol || '测试币';
   const decimals = chainConfig?.currency.decimals ?? 18;
@@ -104,6 +136,17 @@ export function AcquisitionPage() {
       serviceRules: first?.rules ?? '', brandTone: value?.brand_tone ?? '', targetAudience: value?.target_audience ?? '',
       constraints: textLines(value?.constraints ?? []),
     });
+  }, []);
+
+  const selectCampaign = useCallback((id: string | null) => {
+    if (selectedIdRef.current !== id) {
+      // Pending signatures belong to the previously selected campaign; never carry them across campaigns.
+      setPreparedBudget(null);
+      setPreparedSettlement(null);
+      setActiveSettlementId(null);
+    }
+    selectedIdRef.current = id;
+    setSelectedId(id);
   }, []);
 
   useEffect(() => {
@@ -129,7 +172,7 @@ export function AcquisitionPage() {
           const list = await acqApi.campaigns();
           if (!alive) return;
           setCampaigns(list.items);
-          if (list.items.length) setSelectedId(current => current ?? list.items[0].id);
+          if (list.items.length && !selectedIdRef.current) selectCampaign(list.items[0].id);
         } catch (reason) {
           if (errorCodeOf(reason) === 'ACQUISITION_DISABLED') { if (alive) setDisabled(true); return; }
           throw reason;
@@ -141,16 +184,18 @@ export function AcquisitionPage() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [selectCampaign]);
 
   const refreshSelected = useCallback(async (id: string, silent = false) => {
     try {
       const [campaign, conversionRows, summaryRow] = await Promise.all([acqApi.campaign(id), acqApi.conversions(id), acqApi.summary(id)]);
+      if (selectedIdRef.current !== id) return;
       setDetail(campaign); setConversions(conversionRows); setSummary(summaryRow);
-    } catch (reason) { if (!silent) setError(friendlyError(reason)); }
+    } catch (reason) { if (!silent && selectedIdRef.current === id) setError(friendlyError(reason)); }
   }, []);
 
   useEffect(() => {
+    selectedIdRef.current = selectedId;
     if (selectedId) void refreshSelected(selectedId);
     else { setDetail(null); setConversions([]); setSummary(null); }
   }, [selectedId, refreshSelected]);
@@ -158,8 +203,11 @@ export function AcquisitionPage() {
   async function reload(targetId?: string | null) {
     const list = await acqApi.campaigns();
     setCampaigns(list.items);
-    const target = targetId ?? selectedId;
-    if (target) { if (target !== selectedId) setSelectedId(target); await refreshSelected(target, true); }
+    const target = targetId ?? selectedIdRef.current;
+    if (target) {
+      if (target !== selectedIdRef.current) selectCampaign(target);
+      await refreshSelected(target, true);
+    }
   }
 
   const budgetPending = detail?.budget_tx_status === 'PENDING' || detail?.budget_tx_status === 'UNKNOWN';
@@ -308,7 +356,7 @@ export function AcquisitionPage() {
     if (!id) return;
     if (!window.confirm('结束后公开活动页将不可访问，且活动不能再启用。确认结束？')) return;
     setBusy('end'); setError(''); setNotice('');
-    try { await acqApi.end(id); setNotice('活动已结束'); await reload(id); } catch (reason) { setError(friendlyError(reason)); } finally { setBusy(''); }
+    try { await acqApi.end(id); setPreparedBudget(null); setPreparedSettlement(null); setNotice('活动已结束'); await reload(id); } catch (reason) { setError(friendlyError(reason)); } finally { setBusy(''); }
   }
 
   // ------------------------------------------------------------------ links
@@ -392,58 +440,121 @@ export function AcquisitionPage() {
 
   async function prepareBudget() {
     if (!detail) return;
+    const campaignId = detail.id;
     setBusy('prepare-budget'); setError(''); setNotice(''); setWalletNotice('');
     try {
       const ready = await ensureWalletReady(); if (!ready) return;
-      const prepared = await acqApi.prepareChain(detail.id, ready.address);
+      const prepared = await acqApi.prepareChain(campaignId, ready.address);
+      if (selectedIdRef.current !== campaignId) return;
       setPreparedBudget(prepared);
       setWalletNotice('预算交易参数已生成，请核对活动、单次奖励、总预算、网络与合约后，在钱包中确认签名。');
-      await refreshSelected(detail.id, true);
+      await refreshSelected(campaignId, true);
     } catch (reason) { setWalletNotice(friendlyError(reason)); } finally { setBusy(''); }
+  }
+
+  async function reportBudget(campaignId: string, txHash: string) {
+    setBusy('report-budget'); setError('');
+    try {
+      await acqApi.submitBudget(campaignId, txHash);
+      setPendingBudgetReports(current => current.filter(row => row.txHash !== txHash));
+      setPreparedBudget(current => current && current.campaign_id === campaignId ? null : current);
+      setWalletNotice(`预算交易已提交（${shortHash(txHash)}），正在等待 ME 测试网回执核验；核验通过后才能启用活动。`);
+      if (selectedIdRef.current === campaignId) await reload(campaignId);
+    } catch (reason) {
+      if (selectedIdRef.current === campaignId) {
+        try {
+          const current = await acqApi.campaign(campaignId);
+          if (selectedIdRef.current === campaignId) setDetail(current);
+          if (current.budget_tx_hash === txHash && ['PENDING', 'CONFIRMED', 'UNKNOWN'].includes(current.budget_tx_status)) {
+            setPendingBudgetReports(rows => rows.filter(row => row.txHash !== txHash));
+            setPreparedBudget(row => row && row.campaign_id === campaignId ? null : row);
+            setWalletNotice(`预算交易（${shortHash(txHash)}）已存在于后台记录，无需重复上报。`);
+            return;
+          }
+        } catch { /* status lookup failed too; keep the hash for retry. */ }
+      }
+      setWalletNotice(`交易已由钱包广播（${shortHash(txHash)}），但后台上报失败：${friendlyError(reason)}。请点击「重试上报同一交易」，不要重新签名发送第二笔交易。`);
+    } finally { setBusy(''); }
   }
 
   async function signBudget() {
     if (!detail || !preparedBudget) return;
+    if (preparedBudget.campaign_id !== detail.id || detail.status !== 'APPROVED') {
+      setWalletNotice('待签名预算交易与当前活动不一致，请重新选择对应活动并生成参数。');
+      return;
+    }
+    const campaignId = preparedBudget.campaign_id;
     setBusy('sign-budget'); setError(''); setWalletNotice('');
     try {
       const ready = await ensureWalletReady(); if (!ready) return;
+      if (selectedIdRef.current !== campaignId) { setWalletNotice('当前已切换到其他活动，已禁止发送原活动的待签名预算交易。'); return; }
       if (ready.address.toLowerCase() !== preparedBudget.from.toLowerCase()) { setWalletNotice(`当前钱包账户 ${shortAddress(ready.address)} 与预算发起地址 ${shortAddress(preparedBudget.from)} 不一致，请在钱包中切换到绑定账户。已禁止发送交易。`); return; }
       let txHash: string;
       try { txHash = await sendWalletTransaction(ready.provider, preparedBudget); }
       catch (reason) { if (walletErrorCode(reason) === 4001) { setWalletNotice('你已取消签名，交易未提交；可稍后重新点击签名。'); return; } throw reason; }
-      await acqApi.submitBudget(detail.id, txHash);
-      setPreparedBudget(null);
-      setWalletNotice(`预算交易已提交（${shortHash(txHash)}），正在等待 ME 测试网回执核验；核验通过后才能启用活动。`);
-      await reload(detail.id);
+      setPendingBudgetReports(current => [...current.filter(row => row.txHash !== txHash), { campaignId, txHash, prepared: preparedBudget }]);
+      await reportBudget(campaignId, txHash);
     } catch (reason) { setWalletNotice(friendlyError(reason)); } finally { setBusy(''); }
   }
 
   async function prepareSettlementFor(conversionId: string) {
     if (!detail) return;
+    const campaignId = detail.id;
     setBusy('prepare-settle'); setError(''); setNotice(''); setWalletNotice('');
     try {
       const ready = await ensureWalletReady(); if (!ready) { scrollTo('acq-sec-6'); return; }
       const prepared = await acqApi.prepareSettlement(conversionId);
+      if (selectedIdRef.current !== campaignId) return;
       setPreparedSettlement(prepared); setActiveSettlementId(prepared.settlement_id);
       setWalletNotice('结算交易参数已生成，请核对单笔奖励、推广员地址、网络与合约后，在钱包中确认签名。');
-      await refreshSelected(detail.id, true); scrollTo('acq-sec-6');
+      await refreshSelected(campaignId, true); scrollTo('acq-sec-6');
     } catch (reason) { setWalletNotice(friendlyError(reason)); scrollTo('acq-sec-6'); } finally { setBusy(''); }
+  }
+
+  async function reportSettlement(campaignId: string, settlementId: string, txHash: string) {
+    setBusy('report-settle'); setError('');
+    try {
+      await acqApi.submitSettlement(settlementId, txHash);
+      setPendingSettlementReports(current => current.filter(row => row.txHash !== txHash));
+      setPreparedSettlement(current => current && current.settlement_id === settlementId ? null : current);
+      setActiveSettlementId(settlementId);
+      setWalletNotice(`结算交易已提交（${shortHash(txHash)}），等待后台核验链上 RewardPaid 事件；核验通过前不会显示为已结算。`);
+      if (selectedIdRef.current === campaignId) await reload(campaignId);
+    } catch (reason) {
+      try {
+        const current = await acqApi.settlement(settlementId);
+        if (current.tx_hash === txHash && ['PENDING', 'UNKNOWN', 'SETTLED'].includes(current.tx_status)) {
+          setPendingSettlementReports(rows => rows.filter(row => row.txHash !== txHash));
+          setPreparedSettlement(row => row && row.settlement_id === settlementId ? null : row);
+          if (selectedIdRef.current === campaignId) setActiveSettlementId(settlementId);
+          setWalletNotice(current.tx_status === 'SETTLED'
+            ? `结算交易（${shortHash(txHash)}）已通过后台核验，无需重复上报。`
+            : `结算交易（${shortHash(txHash)}）已存在于后台记录，等待链上核验。`);
+          if (selectedIdRef.current === campaignId) await reload(campaignId);
+          return;
+        }
+      } catch { /* status lookup failed too; keep the hash for retry. */ }
+      setWalletNotice(`结算交易已由钱包广播（${shortHash(txHash)}），但后台上报失败：${friendlyError(reason)}。请点击「重试上报同一交易」，不要重新签名发送第二笔交易。`);
+    } finally { setBusy(''); }
   }
 
   async function signSettlement() {
     if (!detail || !preparedSettlement) return;
+    if (preparedSettlement.campaign_id !== detail.id) {
+      setWalletNotice('待签名结算交易与当前活动不一致，请重新选择对应活动并生成结算参数。');
+      return;
+    }
+    const { campaign_id: campaignId, settlement_id: settlementId } = preparedSettlement;
     setBusy('sign-settle'); setError(''); setWalletNotice('');
     try {
       const ready = await ensureWalletReady(); if (!ready) return;
+      if (selectedIdRef.current !== campaignId) { setWalletNotice('当前已切换到其他活动，已禁止发送原活动的待签名结算交易。'); return; }
       if (ready.address.toLowerCase() !== preparedSettlement.from.toLowerCase()) { setWalletNotice(`当前钱包账户 ${shortAddress(ready.address)} 与活动结算钱包 ${shortAddress(preparedSettlement.from)} 不一致，已禁止发送交易。`); return; }
       let txHash: string;
       try { txHash = await sendWalletTransaction(ready.provider, preparedSettlement); }
       catch (reason) { if (walletErrorCode(reason) === 4001) { setWalletNotice('你已取消签名，未提交结算交易，不会记为失败；可稍后重新签名。'); return; } throw reason; }
-      await acqApi.submitSettlement(preparedSettlement.settlement_id, txHash);
-      setActiveSettlementId(preparedSettlement.settlement_id);
-      setPreparedSettlement(null);
-      setWalletNotice(`结算交易已提交（${shortHash(txHash)}），等待后台核验链上 RewardPaid 事件；核验通过前不会显示为已结算。`);
-      await reload(detail.id);
+      setPendingSettlementReports(current => [...current.filter(row => row.txHash !== txHash), { campaignId, settlementId, txHash, prepared: preparedSettlement }]);
+      await reportSettlement(campaignId, settlementId, txHash);
     } catch (reason) { setWalletNotice(friendlyError(reason)); } finally { setBusy(''); }
   }
 
@@ -452,6 +563,10 @@ export function AcquisitionPage() {
   if (disabled) return <div className="acq-page"><section className="acq-card acq-disabled"><h2>获客 Agent 尚未开启</h2><p>服务端当前 <code>ACQUISITION_ENABLED=false</code>。请配置 ME Network 测试网参数后开启功能开关，再刷新本页。</p></section></div>;
 
   const editingExisting = Boolean(editorId);
+  const budgetForDetail = preparedBudget && detail && preparedBudget.campaign_id === detail.id && detail.status === 'APPROVED' ? preparedBudget : null;
+  const pendingBudgetForDetail = detail ? pendingBudgetReports.find(item => item.campaignId === detail.id) ?? null : null;
+  const preparedSettlementForDetail = preparedSettlement && detail && preparedSettlement.campaign_id === detail.id ? preparedSettlement : null;
+  const pendingSettlementForDetail = detail ? pendingSettlementReports.find(item => item.campaignId === detail.id) ?? null : null;
   const editorUnits = parseTokenToUnits(editor.rewardInput);
   const editorBudgetUnits = editorUnits !== null && editorUnits !== '0' ? (BigInt(editorUnits) * BigInt(Math.max(1, Math.floor(editor.maxConversions)))).toString() : null;
 
@@ -483,7 +598,7 @@ export function AcquisitionPage() {
         <div className="acq-metric"><span>链上已结算奖励（ME 测试网核验）</span><strong>{summary ? `${formatUnits(summary.on_chain.settled_amount_chain_units, decimals)} ${symbol}` : '—'}</strong><small>仅统计回执核验通过（RewardPaid）</small></div>
       </div>
       {campaigns.length === 0 ? <EmptyState icon="spark" title="还没有获客活动">先在「创建活动」填写门店档案并生成第一个活动草案。</EmptyState> : <div className="acq-table-wrap"><table className="acq-table"><thead><tr><th>活动</th><th>状态</th><th>版本</th><th>优惠</th><th>访问 / 参与</th><th>待确认</th><th>已结算</th><th>操作</th></tr></thead><tbody>
-        {campaigns.map(campaign => <tr key={campaign.id} className={campaign.id === selectedId ? 'acq-row-active' : ''} onClick={() => setSelectedId(campaign.id)}>
+        {campaigns.map(campaign => <tr key={campaign.id} className={campaign.id === selectedId ? 'acq-row-active' : ''} onClick={() => selectCampaign(campaign.id)}>
           <td><strong>{campaign.title}</strong><small>{campaign.channels.join(' / ')} · {dateTimeText(campaign.expires_at)} 截止</small></td>
           <td><Badge tone={statusTone(campaign.status)}>{CAMPAIGN_STATUS_LABEL[campaign.status] ?? campaign.status}</Badge></td>
           <td>v{campaign.version}{campaign.approved_version === campaign.version ? ' · 已批准' : ''}</td>
@@ -492,7 +607,7 @@ export function AcquisitionPage() {
           <td>{campaign.stats ? campaign.stats.pending_conversions : '—'}</td>
           <td>{campaign.stats ? `${campaign.stats.settled_count} 笔` : '—'}</td>
           <td className="acq-row-actions" onClick={event => event.stopPropagation()}>
-            {(['DRAFT', 'APPROVED'].includes(campaign.status) && !['PENDING', 'CONFIRMED'].includes(campaign.budget_tx_status)) && <button className="acq-btn acq-btn-small" onClick={() => loadCampaignIntoEditor(campaign)}>编辑</button>}
+            {(['DRAFT', 'APPROVED'].includes(campaign.status) && !['PENDING', 'CONFIRMED', 'UNKNOWN'].includes(campaign.budget_tx_status) && !pendingBudgetReports.some(item => item.campaignId === campaign.id)) && <button className="acq-btn acq-btn-small" onClick={() => loadCampaignIntoEditor(campaign)}>编辑</button>}
             {!['ENDED', 'CANCELLED'].includes(campaign.status) && <button className="acq-btn acq-btn-small" onClick={event => { event.stopPropagation(); void endCurrent(campaign.id); }}>结束</button>}
           </td>
         </tr>)}
@@ -554,7 +669,8 @@ export function AcquisitionPage() {
           <label className="acq-span-3">渠道文案（每行 “渠道: 文案”，如 QR: 扫码领取午市优惠）<textarea rows={2} value={copyMapToText(editor.channelCopies)} onChange={event => patchEditor({ channelCopies: parseCopyText(event.target.value) })} /></label>
           <label className="acq-span-3">执行步骤（每行一步）<textarea rows={2} value={textLines(editor.executionSteps)} onChange={event => patchEditor({ executionSteps: lines(event.target.value) })} /></label>
           <label className="acq-span-3">成功指标（每行一条）<textarea rows={2} value={textLines(editor.successMetrics)} onChange={event => patchEditor({ successMetrics: lines(event.target.value) })} /></label>
-          <label className="acq-span-3">风险与前提假设（每行一条，仅内部可见）<textarea rows={2} value={[...editor.assumptions, ...editor.risks].join('\n')} onChange={event => { const all = lines(event.target.value); patchEditor({ assumptions: all.slice(0, Math.max(0, editor.assumptions.length)), risks: all }); }} placeholder="模板/模型给出的假设与风险提示，可自行修改" /><small className="acq-hint">提示：假设 {editor.assumptions.length} 条；风险 {editor.risks.length} 条。内部可见，不公开展示。</small></label>
+          <label className="acq-span-3">前提假设（每行一条，仅内部可见）<textarea rows={2} value={textLines(editor.assumptions)} onChange={event => patchEditor({ assumptions: lines(event.target.value) })} placeholder="模板/模型给出的前提假设，可自行修改" /></label>
+          <label className="acq-span-3">风险提示（每行一条，仅内部可见）<textarea rows={2} value={textLines(editor.risks)} onChange={event => patchEditor({ risks: lines(event.target.value) })} placeholder="模板/模型给出的风险提示，可自行修改" /></label>
           <div className="acq-reward-box acq-span-3">
             <div className="acq-panel-title"><Icon name="shield" size={16} />ME Network 测试网奖励（由商家独立填写，AI 不会自动设定金额）</div>
             <div className="acq-form-grid acq-form-grid-3">
@@ -677,7 +793,7 @@ export function AcquisitionPage() {
           <td className="acq-row-actions">
             {row.status === 'PENDING' && <><button className="acq-btn acq-btn-small acq-btn-primary" onClick={() => void confirmConversion(row.id)} disabled={busy === 'confirm'}>确认</button><button className="acq-btn acq-btn-small" onClick={() => setRejecting({ id: row.id, reason: '' })}>拒绝</button></>}
             {row.status === 'PENDING' && <small className="acq-hint">争议：可先拒绝并写明原因，不发起结算</small>}
-            {['CONFIRMED', 'FAILED', 'UNKNOWN'].includes(row.status) && <button className="acq-btn acq-btn-small acq-btn-primary" onClick={() => void prepareSettlementFor(row.id)} disabled={busy === 'prepare-settle'}>{row.status === 'CONFIRMED' ? '准备结算' : '重新准备结算'}</button>}
+            {['CONFIRMED', 'FAILED', 'UNKNOWN'].includes(row.status) && !pendingSettlementReports.some(item => item.campaignId === detail.id && item.settlementId === row.settlement?.id) && <button className="acq-btn acq-btn-small acq-btn-primary" onClick={() => void prepareSettlementFor(row.id)} disabled={busy === 'prepare-settle'}>{row.status === 'CONFIRMED' ? '准备结算' : '重新准备结算'}</button>}
             {row.status === 'SETTLEMENT_PENDING' && <small className="acq-hint">等待签名或链上核验</small>}
             {row.status === 'SETTLED' && <small className="acq-hint">已通过回执核验</small>}
             {row.status === 'REJECTED' && <small className="acq-hint">已拒绝，不产生奖励</small>}
@@ -728,10 +844,19 @@ export function AcquisitionPage() {
             <p className="acq-hint">当前活动：<strong>{detail.title}</strong> v{detail.version} · 预算状态：<Badge tone={statusTone(detail.budget_tx_status)}>{TX_STATUS_LABEL[detail.budget_tx_status] ?? detail.budget_tx_status}</Badge></p>
             {detail.budget_tx_hash && <dl className="acq-kv"><dt>交易哈希</dt><dd><code>{shortHash(detail.budget_tx_hash)}</code></dd><dt>浏览器</dt><dd>{detail.budget_explorer_url ? <a className="acq-link" href={detail.budget_explorer_url} target="_blank" rel="noreferrer">在 ME 浏览器查看</a> : '未配置浏览器地址'}</dd>{detail.budget_tx_error_code && <><dt>失败/异常原因</dt><dd>{errorLabel(detail.budget_tx_error_code)}（{detail.budget_tx_error_code}）</dd></>}</dl>}
             {detail.status === 'APPROVED' && detail.budget_tx_status === 'CONFIRMED' && <button className="acq-btn acq-btn-primary" onClick={() => void activateCurrent()} disabled={busy === 'activate'}><Icon name="check" size={16} />启用活动</button>}
-            {detail.status === 'APPROVED' && !['PENDING', 'CONFIRMED'].includes(detail.budget_tx_status) && !preparedBudget && <button className="acq-btn acq-btn-primary" onClick={() => void prepareBudget()} disabled={busy === 'prepare-budget'}>{busy === 'prepare-budget' ? '生成中…' : '准备预算交易参数'}</button>}
-            {detail.status === 'APPROVED' && detail.budget_tx_status === 'UNKNOWN' && <button className="acq-btn" onClick={() => void prepareBudget()} disabled={busy === 'prepare-budget'}>重置并重新生成参数</button>}
-            {['PENDING', 'UNKNOWN'].includes(detail.budget_tx_status) && <p className="acq-hint">后台每 15 秒自动核验一次回执与 CampaignCreated 事件；核验通过前不会把预算视为已锁定，也不能启用活动。</p>}
-            {preparedBudget && <div className="acq-tx-box">
+            {detail.status === 'APPROVED' && !['PENDING', 'CONFIRMED'].includes(detail.budget_tx_status) && !budgetForDetail && !pendingBudgetForDetail && <button className="acq-btn acq-btn-primary" onClick={() => void prepareBudget()} disabled={busy === 'prepare-budget'}>{busy === 'prepare-budget' ? '生成中…' : '准备预算交易参数'}</button>}
+            {detail.status === 'APPROVED' && detail.budget_tx_status === 'UNKNOWN' && !pendingBudgetForDetail && <button className="acq-btn" onClick={() => void prepareBudget()} disabled={busy === 'prepare-budget'}>基于旧交易重新生成参数</button>}
+            {['PENDING', 'UNKNOWN'].includes(detail.budget_tx_status) && !budgetForDetail && <p className="acq-hint">后台每 15 秒自动核验一次回执与 CampaignCreated 事件；重新生成参数时会保留原交易哈希并继续核验，核验通过前不能启用活动。</p>}
+            {pendingBudgetForDetail && <div className="acq-tx-box">
+              <div className="acq-panel-title"><Icon name="clock" size={16} />交易已由钱包广播，等待补报后端</div>
+              <dl className="acq-kv">
+                <dt>活动</dt><dd>{detail.title}</dd>
+                <dt>交易哈希</dt><dd><code>{pendingBudgetForDetail.txHash}</code></dd>
+              </dl>
+              <p className="acq-hint">后台上报曾失败。请直接重试上报同一交易，不要重新签名发送第二笔交易。</p>
+              <div className="acq-btn-row"><button className="acq-btn acq-btn-primary" onClick={() => void reportBudget(pendingBudgetForDetail.campaignId, pendingBudgetForDetail.txHash)} disabled={busy === 'report-budget'}>{busy === 'report-budget' ? '上报中…' : '重试上报同一交易'}</button><button className="acq-btn" onClick={() => void copyText(pendingBudgetForDetail.txHash, '交易哈希')}>复制哈希</button></div>
+            </div>}
+            {preparedBudget && budgetForDetail && !pendingBudgetForDetail && <div className="acq-tx-box">
               <div className="acq-panel-title"><Icon name="shield" size={16} />请核对预算交易（{preparedBudget.function}）后再签名</div>
               <dl className="acq-kv">
                 <dt>活动</dt><dd>{detail.title}</dd>
@@ -751,8 +876,17 @@ export function AcquisitionPage() {
         </div>
         <div className="acq-subcard">
           <h3>推广员奖励结算（settle）</h3>
-          {!preparedSettlement && !activeSettlement && <p className="acq-hint">在「⑤ 转化确认」确认一条带推广员地址的转化后，点击「准备结算」，再回到这里核对并签名。无奖励来源（商家自有链接）不产生结算。</p>}
-          {preparedSettlement && <div className="acq-tx-box">
+          {!preparedSettlement && !pendingSettlementForDetail && !activeSettlement && <p className="acq-hint">在「⑤ 转化确认」确认一条带推广员地址的转化后，点击「准备结算」，再回到这里核对并签名。无奖励来源（商家自有链接）不产生结算。</p>}
+          {pendingSettlementForDetail && <div className="acq-tx-box">
+            <div className="acq-panel-title"><Icon name="clock" size={16} />结算交易已由钱包广播，等待补报后端</div>
+            <dl className="acq-kv">
+              <dt>活动</dt><dd>{detail?.title ?? pendingSettlementForDetail.prepared.campaign_title}</dd>
+              <dt>交易哈希</dt><dd><code>{pendingSettlementForDetail.txHash}</code></dd>
+            </dl>
+            <p className="acq-hint">后台上报曾失败。请直接重试上报同一交易，不要重新签名发送第二笔交易。</p>
+            <div className="acq-btn-row"><button className="acq-btn acq-btn-primary" onClick={() => void reportSettlement(pendingSettlementForDetail.campaignId, pendingSettlementForDetail.settlementId, pendingSettlementForDetail.txHash)} disabled={busy === 'report-settle'}>{busy === 'report-settle' ? '上报中…' : '重试上报同一交易'}</button><button className="acq-btn" onClick={() => void copyText(pendingSettlementForDetail.txHash, '交易哈希')}>复制哈希</button></div>
+          </div>}
+          {preparedSettlement && preparedSettlementForDetail && !pendingSettlementForDetail && <div className="acq-tx-box">
             <div className="acq-panel-title"><Icon name="shield" size={16} />请核对结算交易（{preparedSettlement.function}）后再签名</div>
             <dl className="acq-kv">
               <dt>活动</dt><dd>{preparedSettlement.campaign_title}</dd>

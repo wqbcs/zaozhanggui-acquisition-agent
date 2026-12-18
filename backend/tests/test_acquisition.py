@@ -3,11 +3,15 @@ import os
 import secrets
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
-from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.orm import sessionmaker
+
+from alembic import command
 from app.acquisition import chain
 from app.acquisition import service as acquisition_service
 from app.config import Settings
@@ -25,9 +29,6 @@ from app.models import (
 from app.security import hash_password
 from app.services.bootstrap import initialize
 from app.services.common import now
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, text
-from sqlalchemy.orm import sessionmaker
 
 CONTRACT = "0x5fbdb2315678afecb367f032d93f642f64180aa3"
 WALLET = "0xd3643aee3cbae320b273a30d18dbfe5d1517a6d5"
@@ -768,6 +769,143 @@ def test_acquisition_verify_wrong_chain(acq, monkeypatch):
     assert summary["settled"] == 1
     settled = client.get(f"/api/v1/acquisition/settlements/{settlement_id}").json()
     assert settled["tx_status"] == "SETTLED" and settled["conversion_status"] == "SETTLED"
+
+
+def test_acquisition_budget_unknown_reprepare_preserves_original_tx(acq, monkeypatch):
+    sessions, settings, client = acq
+    headers = owner(client)
+    save_profile(client, headers)
+    created = client.post("/api/v1/acquisition/campaigns", headers=fresh(headers), json=campaign_payload())
+    assert created.status_code == 201, created.text
+    cid = created.json()["id"]
+    approved = client.post(f"/api/v1/acquisition/campaigns/{cid}/approve", headers=fresh(headers),
+                           json={"expected_version": 1})
+    assert approved.status_code == 200, approved.text
+    prep = client.post(f"/api/v1/acquisition/campaigns/{cid}/chain/prepare", headers=headers,
+                       json={"wallet_address": WALLET}).json()
+    tx_a = "0x" + secrets.token_hex(32)
+    submitted = client.post(f"/api/v1/acquisition/campaigns/{cid}/chain/submit", headers=fresh(headers),
+                            json={"tx_hash": tx_a})
+    assert submitted.status_code == 202, submitted.text
+
+    with sessions.begin() as session:
+        row = session.scalar(select(AcquisitionCampaign).where(AcquisitionCampaign.id == UUID(cid)))
+        row.budget_tx_submitted_at = now() - timedelta(seconds=600)
+    patch_rpc(monkeypatch, down=True)
+    reconcile(sessions, settings)
+    unknown = client.get(f"/api/v1/acquisition/campaigns/{cid}").json()
+    assert unknown["budget_tx_status"] == "UNKNOWN" and unknown["budget_tx_hash"] == tx_a
+
+    # Re-preparing archives the old hash instead of discarding it.
+    reprepared = client.post(f"/api/v1/acquisition/campaigns/{cid}/chain/prepare", headers=headers,
+                             json={"wallet_address": WALLET})
+    assert reprepared.status_code == 200, reprepared.text
+    archived = client.get(f"/api/v1/acquisition/campaigns/{cid}").json()
+    assert archived["budget_tx_status"] == "NONE" and archived["budget_tx_hash"] is None
+    assert archived["budget_prev_tx_hashes"] == [tx_a]
+
+    # A second tx is submitted and reverts, while the original tx actually created the campaign.
+    tx_b = "0x" + secrets.token_hex(32)
+    submitted_b = client.post(f"/api/v1/acquisition/campaigns/{cid}/chain/submit", headers=fresh(headers),
+                              json={"tx_hash": tx_b})
+    assert submitted_b.status_code == 202, submitted_b.text
+    old_tx, old_receipt = budget_envelope(prep, tx_a, block=190)
+    bad_tx, bad_receipt = budget_envelope(reprepared.json(), tx_b, block=191, receipt_status=0)
+    patch_rpc(monkeypatch, latest_block=220, receipts={tx_a: old_receipt, tx_b: bad_receipt},
+              txs={tx_a: old_tx, tx_b: bad_tx})
+    summary = reconcile(sessions, settings)
+    assert summary["budget_checked"] == 1
+    confirmed = client.get(f"/api/v1/acquisition/campaigns/{cid}").json()
+    assert confirmed["budget_tx_status"] == "CONFIRMED"
+    assert confirmed["budget_tx_hash"] == tx_a and confirmed["budget_tx_error_code"] is None
+    assert tx_a not in confirmed["budget_prev_tx_hashes"]
+    activated = client.post(f"/api/v1/acquisition/campaigns/{cid}/activate", headers=fresh(headers))
+    assert activated.status_code == 200, activated.text
+
+
+def test_acquisition_settlement_unknown_reprepare_preserves_original_tx(acq, monkeypatch):
+    sessions, settings, client = acq
+    headers = owner(client)
+    boot = bootstrap_active(acq, headers, monkeypatch)
+    cid, token, ref = boot["campaign_id"], boot["token"], boot["link"]["referral_code"]
+    public_claim(client, token, ref=ref)
+    conv_id = list_conversions(client, headers, cid)[0]["id"]
+    assert confirm(client, headers, conv_id).status_code == 200
+    prep_resp = prepare_settlement(client, headers, conv_id)
+    assert prep_resp.status_code == 200, prep_resp.text
+    prep = prep_resp.json()
+    assert prep["campaign_id"] == cid
+    settlement_id = prep["settlement_id"]
+    tx_a = "0x" + secrets.token_hex(32)
+    assert submit_settlement(client, headers, settlement_id, tx_a).status_code == 202
+
+    patch_rpc(monkeypatch, down=True)
+    reconcile(sessions, settings)
+    unknown = client.get(f"/api/v1/acquisition/settlements/{settlement_id}").json()
+    assert unknown["tx_status"] == "UNKNOWN" and unknown["tx_hash"] == tx_a
+
+    retried = prepare_settlement(client, headers, conv_id)
+    assert retried.status_code == 200, retried.text
+    retry_prep = retried.json()
+    assert retry_prep["settlement_id"] == settlement_id
+    archived = client.get(f"/api/v1/acquisition/settlements/{settlement_id}").json()
+    assert archived["tx_status"] == "PREPARED" and archived["tx_hash"] is None
+    assert archived["prev_tx_hashes"] == [tx_a]
+
+    tx_b = "0x" + secrets.token_hex(32)
+    assert submit_settlement(client, headers, settlement_id, tx_b).status_code == 202
+    old_tx, old_receipt = settle_envelope(prep, tx_a, block=210)
+    bad_tx, bad_receipt = settle_envelope(retry_prep, tx_b, block=211, receipt_status=0)
+    patch_rpc(monkeypatch, latest_block=250, receipts={tx_a: old_receipt, tx_b: bad_receipt},
+              txs={tx_a: old_tx, tx_b: bad_tx})
+    summary = reconcile(sessions, settings)
+    assert summary["settled"] == 1 and summary["failed"] == 0
+    settled = client.get(f"/api/v1/acquisition/settlements/{settlement_id}").json()
+    assert settled["tx_status"] == "SETTLED" and settled["tx_hash"] == tx_a
+    assert settled["verified"] is True and settled["conversion_status"] == "SETTLED"
+    assert tx_a not in settled["prev_tx_hashes"]
+
+
+def test_acquisition_worker_skips_stale_settlement_snapshot_after_concurrent_retry(acq, monkeypatch):
+    sessions, settings, client = acq
+    headers = owner(client)
+    boot = bootstrap_active(acq, headers, monkeypatch)
+    cid, token, ref = boot["campaign_id"], boot["token"], boot["link"]["referral_code"]
+    public_claim(client, token, ref=ref)
+    conv_id = list_conversions(client, headers, cid)[0]["id"]
+    assert confirm(client, headers, conv_id).status_code == 200
+    prep = prepare_settlement(client, headers, conv_id).json()
+    settlement_id = prep["settlement_id"]
+    tx_a = "0x" + secrets.token_hex(32)
+    assert submit_settlement(client, headers, settlement_id, tx_a).status_code == 202
+    patch_rpc(monkeypatch, down=True)
+    reconcile(sessions, settings)
+    assert client.get(f"/api/v1/acquisition/settlements/{settlement_id}").json()["tx_status"] == "UNKNOWN"
+
+    # While the worker is checking old tx A, the merchant re-prepares and submits tx B.
+    tx_b = "0x" + secrets.token_hex(32)
+    old_tx, old_receipt = settle_envelope(prep, tx_a, block=210)
+    patch_rpc(monkeypatch, latest_block=250, receipts={tx_a: old_receipt}, txs={tx_a: old_tx})
+    plain_receipt = chain.fetch_receipt
+    triggered = False
+
+    def racing_receipt(settings_arg, tx_hash):
+        nonlocal triggered
+        if not triggered:
+            triggered = True
+            retried = prepare_settlement(client, headers, conv_id)
+            assert retried.status_code == 200, retried.text
+            submitted = submit_settlement(client, headers, settlement_id, tx_b)
+            assert submitted.status_code == 202, submitted.text
+        return plain_receipt(settings_arg, tx_hash)
+
+    monkeypatch.setattr(chain, "fetch_receipt", racing_receipt)
+    summary = reconcile(sessions, settings)
+    assert triggered and summary["settlement_checked"] == 1
+    assert summary["settled"] == 0 and summary["skipped"] == 1
+    current = client.get(f"/api/v1/acquisition/settlements/{settlement_id}").json()
+    assert current["tx_status"] == "PENDING" and current["tx_hash"] == tx_b
+    assert current["prev_tx_hashes"] == [tx_a] and current["conversion_status"] == "SETTLEMENT_PENDING"
 
 
 def test_acquisition_owner_only_and_tenant_scope(acq):

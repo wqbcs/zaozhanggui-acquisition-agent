@@ -12,9 +12,9 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Real-browser walkthrough of merchant workspace + anonymous public page (rendered AX text; built-in browser viewport is 0×0 so no screenshots) | ✅ | `docs/acquisition/evidence/local-fullstack-anvil-flow.md §3` |
 | Desktop + mobile screenshots via real headless Chrome against the local full stack (login → acquisition workspace → public page before/after claim) | ✅ | `docs/acquisition/evidence/screenshots/` (9 PNG + README) |
 | Silent 35 s local walkthrough screen recording (real login typing → workspace scroll → mobile public page claim), H.264, no audio — local stack only, not the final narrated demo | ✅ | `docs/acquisition/evidence/local-stack-walkthrough.mp4` + `.md` |
-| Backend module (7 tables, migration `0014`, service, routes, chain verifier, worker reconcile) | ✅ | `backend/app/acquisition/`, commit `56b0f99` |
-| Backend e2e tests 11 + chain pure unit tests 19 + regression 19, ruff clean | ✅ | `backend/tests/test_acquisition_chain.py`, `test_acquisition.py`, commit `24bdc1f` |
-| Full backend `pytest` regression on local PostgreSQL (Windows) | ✅ | 30/30 acquisition tests pass; only 9 pre-existing Linux-only tests fail (`fcntl` / `os.chown` in `test_modelscope_compatibility.py`) |
+| Backend module (7 tables, migrations `0014` + `0015` tx history, service, routes, chain verifier, locked worker reconcile) | ✅ | `backend/app/acquisition/`, `backend/alembic/versions/0015_acquisition_tx_history.py` |
+| Backend e2e tests 14 + chain pure unit tests 19 (33 total), migrations 12, ruff clean | ✅ | `backend/tests/test_acquisition_chain.py`, `test_acquisition.py`, `test_migrations.py` |
+| Acquisition backend tests + migration tests on local PostgreSQL (Windows) | ✅ | 33/33 acquisition tests (14 e2e + 19 unit) and 12/12 migration tests pass; pre-existing Linux-only tests elsewhere not rerun |
 | Contract fmt clean, runtime size 3,228 B (well within EIP-170 margin) | ✅ | `forge fmt --check`, `forge build --sizes` |
 | Merged to default branch `main` + annotated tag `submission-20261221` | ✅ | `git log --oneline main`, `git tag -l` |
 | Frontend workspace (7 sections), public page `/c/{token}`, EIP-1193 wallet flow, QR | ✅ | `frontend/src/`, commit `a685bd5` |

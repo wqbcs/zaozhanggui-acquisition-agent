@@ -64,7 +64,7 @@ export interface AcqCampaign {
   reward_per_conversion_units: string; max_conversions: number; budget_formula_ok: boolean;
   starts_at: string; expires_at: string; approved_version: number | null; approved_at: string | null;
   approved_content_hash: string | null; wallet_address: string | null; chain_id: number | null;
-  contract_address: string | null; budget_tx_hash: string | null;
+  contract_address: string | null; budget_tx_hash: string | null; budget_prev_tx_hashes?: string[];
   budget_tx_status: 'NONE' | 'PENDING' | 'CONFIRMED' | 'FAILED' | 'UNKNOWN';
   budget_tx_error_code: string | null; budget_tx_submitted_at: string | null; budget_confirmed_at: string | null;
   budget_explorer_url: string | null; ended_at: string | null; created_at: string; updated_at: string;
@@ -77,6 +77,7 @@ export type AcqConversionStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'SETTLE
 export interface AcqSettlement {
   id: string; campaign_id: string; conversion_id: string; chain_id: number; contract_address: string;
   wallet_address: string; promoter_address: string; amount_chain_units: string; tx_hash: string | null;
+  prev_tx_hashes?: string[];
   tx_status: 'PREPARED' | 'PENDING' | 'SETTLED' | 'FAILED' | 'UNKNOWN'; status: string; receipt_status: number | null;
   block_number: number | null; confirmations: number; error_code: string | null; error_detail: string | null;
   submitted_at: string | null; confirmed_at: string | null; created_at: string; updated_at: string;
@@ -120,7 +121,7 @@ export interface AcqPreparedBudget {
   expires_at_chain: number; expires_at: string; budget_chain_units: string; network_name: string;
 }
 export interface AcqPreparedSettlement {
-  settlement_id: string; function: 'settle'; chain_id: number; to: string; data: string; value: string;
+  settlement_id: string; campaign_id: string; function: 'settle'; chain_id: number; to: string; data: string; value: string;
   from: string; campaign_key: string; conversion_hash: string; promoter: string; to_promoter: string;
   amount_chain_units: string; expires_at: string; campaign_title: string; tx_status: string; network_name: string;
 }

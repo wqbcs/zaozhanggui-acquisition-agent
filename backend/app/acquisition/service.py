@@ -20,7 +20,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import ValidationError
-from sqlalchemy import delete, func, select, tuple_, update
+from sqlalchemy import and_, delete, func, or_, select, tuple_, update
 
 from ..merchant_ai.provider import MerchantAIError, chat_json
 from ..merchant_ai.service import resolve_model
@@ -97,6 +97,22 @@ def _require_chain(settings: Any) -> None:
 
 def _campaign_key_hex(campaign: AcquisitionCampaign) -> str:
     return "0x" + bytes(campaign.campaign_key).hex()
+
+
+def _remember_tx_hash(history: Any, tx_hash: str | None) -> list[str]:
+    """Append a transaction hash to the ordered retry history without duplicates."""
+    values = [item for item in list(history or []) if isinstance(item, str) and item]
+    if tx_hash and tx_hash not in values:
+        values.append(tx_hash)
+    return values
+
+
+def _tx_candidates(primary: str | None, history: Any) -> list[str]:
+    """All hashes that may have executed the same on-chain action, oldest first."""
+    values = [item for item in list(history or []) if isinstance(item, str) and item]
+    if primary and primary not in values:
+        values.append(primary)
+    return values
 
 
 def effective_status(campaign: AcquisitionCampaign) -> str:
@@ -545,6 +561,7 @@ def campaign_json(session, settings: Any, campaign: AcquisitionCampaign, *, deta
         "chain_id": campaign.chain_id,
         "contract_address": campaign.contract_address,
         "budget_tx_hash": campaign.budget_tx_hash,
+        "budget_prev_tx_hashes": list(campaign.budget_prev_tx_hashes or []),
         "budget_tx_status": campaign.budget_tx_status,
         "budget_tx_error_code": campaign.budget_tx_error_code,
         "budget_tx_submitted_at": _iso(campaign.budget_tx_submitted_at),
@@ -704,8 +721,8 @@ def update_campaign(session, settings: Any, actor: Actor, campaign_id: UUID, pay
         fail("CAMPAIGN_STATE_INVALID", "只有草稿或已审批未启用的活动可以编辑；已启用活动需先结束再新建", 409)
     if payload.expected_version != campaign.version:
         fail("CAMPAIGN_VERSION_STALE", "活动版本已更新，请刷新后重试", 409)
-    if campaign.budget_tx_status in ("PENDING", "CONFIRMED"):
-        fail("CAMPAIGN_STATE_INVALID", "预算交易已提交或已确认，活动不可修改", 409)
+    if campaign.budget_tx_status in ("PENDING", "CONFIRMED", "UNKNOWN"):
+        fail("CAMPAIGN_STATE_INVALID", "预算交易已提交或等待核验，活动暂不可修改；请等待链上核验结果", 409)
     was_approved = campaign.status == "APPROVED"
     snapshot = _snapshot_from_payload(payload)
     digest = content_hash(snapshot)
@@ -716,7 +733,8 @@ def update_campaign(session, settings: Any, actor: Actor, campaign_id: UUID, pay
     campaign.approved_by = None
     campaign.approved_at = None
     campaign.approved_content_hash = None
-    if campaign.budget_tx_status in ("FAILED", "UNKNOWN"):
+    if campaign.budget_tx_status == "FAILED":
+        campaign.budget_prev_tx_hashes = _remember_tx_hash(campaign.budget_prev_tx_hashes, campaign.budget_tx_hash)
         campaign.budget_tx_hash = None
         campaign.budget_tx_status = "NONE"
         campaign.budget_tx_submitted_at = None
@@ -1014,6 +1032,7 @@ def settlement_json(session, settings: Any, settlement: AcquisitionSettlement,
         "promoter_address": settlement.promoter_address,
         "amount_chain_units": str(parse_units(settlement.amount_units)),
         "tx_hash": settlement.tx_hash,
+        "prev_tx_hashes": list(settlement.prev_tx_hashes or []),
         "tx_status": settlement.tx_status,
         "status": settlement.tx_status,
         "receipt_status": settlement.receipt_status,
@@ -1184,11 +1203,14 @@ def prepare_campaign_chain(session, settings: Any, actor: Actor, campaign_id: UU
         fail("CAMPAIGN_EXPIRED", "活动已过期，不能创建链上预算", 409)
     configured_chain = int(settings.me_evm_chain_id)
     configured_contract = chain.normalize_address(settings.me_reward_contract_address)
-    if campaign.budget_tx_status in ("PENDING", "CONFIRMED") and campaign.wallet_address and campaign.wallet_address != wallet:
+    if campaign.budget_tx_status in ("PENDING", "CONFIRMED", "UNKNOWN") and campaign.wallet_address and campaign.wallet_address != wallet:
         fail("WALLET_ADDRESS_MISMATCH", "活动已有待核验或已确认的预算交易，不能更换商家钱包地址", 409)
     if campaign.budget_tx_status == "CONFIRMED":
         fail("CAMPAIGN_STATE_INVALID", "预算交易已确认，请直接启用活动", 409)
     if campaign.budget_tx_status in ("FAILED", "UNKNOWN"):
+        # Never discard an unverified transaction hash: the original tx may still be mined
+        # and consume the campaign key. Keep it in history so the worker can reconcile it.
+        campaign.budget_prev_tx_hashes = _remember_tx_hash(campaign.budget_prev_tx_hashes, campaign.budget_tx_hash)
         campaign.budget_tx_hash = None
         campaign.budget_tx_status = "NONE"
         campaign.budget_tx_submitted_at = None
@@ -1248,10 +1270,13 @@ def submit_campaign_budget_tx(session, settings: Any, actor: Actor, campaign_id:
             return campaign_json(session, settings, campaign, detail=True)
         fail("CAMPAIGN_STATE_INVALID", "已有待核验的预算交易，请等待核验结果", 409)
     duplicate = session.scalar(select(AcquisitionCampaign.id).where(
-        AcquisitionCampaign.chain_id == campaign.chain_id, AcquisitionCampaign.budget_tx_hash == tx_hash,
-        AcquisitionCampaign.id != campaign.id))
+        AcquisitionCampaign.chain_id == campaign.chain_id,
+        AcquisitionCampaign.id != campaign.id,
+        or_(AcquisitionCampaign.budget_tx_hash == tx_hash,
+            AcquisitionCampaign.budget_prev_tx_hashes.contains([tx_hash]))))
     if duplicate is not None:
         fail("CAMPAIGN_STATE_INVALID", "该交易哈希已被其他活动使用", 409)
+    campaign.budget_prev_tx_hashes = _remember_tx_hash(campaign.budget_prev_tx_hashes, campaign.budget_tx_hash)
     campaign.budget_tx_hash = tx_hash
     campaign.budget_tx_status = "PENDING"
     campaign.budget_tx_submitted_at = now()
@@ -1323,6 +1348,7 @@ def prepare_settlement(session, settings: Any, actor: Actor, conversion_id: UUID
             fail("CONVERSION_ALREADY_SETTLED", "该转化已完成链上结算", 409)
         if settlement.tx_status == "PENDING":
             fail("CONVERSION_STATE_INVALID", "该奖励交易已提交，正在等待链上核验", 409)
+        settlement.prev_tx_hashes = _remember_tx_hash(settlement.prev_tx_hashes, settlement.tx_hash)
         settlement.chain_id = configured_chain
         settlement.contract_address = configured_contract
         settlement.wallet_address = wallet
@@ -1354,6 +1380,7 @@ def prepare_settlement(session, settings: Any, actor: Actor, conversion_id: UUID
                    "promoter_address": promoter})
     return {
         "settlement_id": str(settlement.id),
+        "campaign_id": str(campaign.id),
         "function": "settle",
         "chain_id": configured_chain,
         "to": configured_contract,
@@ -1396,10 +1423,13 @@ def submit_settlement_tx(session, settings: Any, actor: Actor, settlement_id: UU
     if chain.normalize_address(settlement.contract_address) != chain.normalize_address(settings.me_reward_contract_address):
         fail("ME_CONTRACT_MISMATCH", "结算合约地址与当前配置不一致", 409)
     duplicate = session.scalar(select(AcquisitionSettlement.id).where(
-        AcquisitionSettlement.chain_id == settlement.chain_id, AcquisitionSettlement.tx_hash == tx_hash,
-        AcquisitionSettlement.id != settlement.id))
+        AcquisitionSettlement.chain_id == settlement.chain_id,
+        AcquisitionSettlement.id != settlement.id,
+        or_(AcquisitionSettlement.tx_hash == tx_hash,
+            AcquisitionSettlement.prev_tx_hashes.contains([tx_hash]))))
     if duplicate is not None:
         fail("SETTLEMENT_STATE_INVALID", "该交易哈希已被其他结算使用", 409)
+    settlement.prev_tx_hashes = _remember_tx_hash(settlement.prev_tx_hashes, settlement.tx_hash)
     settlement.tx_hash = tx_hash
     settlement.tx_status = "PENDING"
     settlement.submitted_at = now()
@@ -1554,57 +1584,126 @@ def _mark_budget_pending_or_unknown(session, settings: Any, campaign: Acquisitio
                           details={"tx_hash": campaign.budget_tx_hash, "error_code": error_code})
 
 
-def _reconcile_budget(session, settings: Any, campaign: AcquisitionCampaign, *, chain_ok: bool,
-                      chain_error: str | None, latest_block: int, expected_chain: int) -> None:
-    if not chain_ok:
-        code = "ME_CHAIN_ID_MISMATCH" if campaign.chain_id != expected_chain else (chain_error or "ME_RPC_UNAVAILABLE")
-        _mark_budget_pending_or_unknown(session, settings, campaign, code)
-        return
-    if campaign.chain_id != expected_chain:
-        _mark_budget_pending_or_unknown(session, settings, campaign, "ME_CHAIN_ID_MISMATCH")
-        return
-    try:
-        receipt = chain.fetch_receipt(settings, campaign.budget_tx_hash)
-        if receipt is None:
-            _mark_budget_pending_or_unknown(session, settings, campaign, "ME_TX_NOT_CONFIRMED")
-            return
-        tx = chain.fetch_transaction(settings, campaign.budget_tx_hash)
-    except chain.ChainRPCError:
-        _mark_budget_pending_or_unknown(session, settings, campaign, "ME_RPC_UNAVAILABLE")
-        return
-    if tx is None:
-        _mark_budget_pending_or_unknown(session, settings, campaign, "ME_TX_NOT_CONFIRMED")
-        return
-    expires_ts = int(campaign.expires_at.astimezone(UTC).timestamp())
-    verdict = chain.check_budget_receipt(
-        campaign_key=bytes(campaign.campaign_key), wallet_address=campaign.wallet_address or "",
-        contract_address=campaign.contract_address or "", reward_units=parse_units(campaign.reward_per_conversion_units),
-        budget_units=parse_units(campaign.budget_chain_units), max_conversions=campaign.max_conversions,
-        expires_at_ts=expires_ts, tx=tx, receipt=receipt, latest_block=latest_block,
-        min_confirmations=int(getattr(settings, "me_tx_confirmations", 1) or 1))
-    if verdict.status == "PENDING":
-        _mark_budget_pending_or_unknown(session, settings, campaign, "ME_TX_NOT_CONFIRMED")
-        return
-    if verdict.status == "CONFIRMED":
-        campaign.budget_tx_status = "CONFIRMED"
-        campaign.budget_tx_error_code = None
-        campaign.budget_confirmed_at = now()
-        campaign.updated_at = now()
+def _budget_snapshot(campaign: AcquisitionCampaign) -> dict[str, Any]:
+    """Copy everything needed for RPC verification before any network call."""
+    return {
+        "id": campaign.id, "tenant_id": campaign.tenant_id, "store_id": campaign.store_id,
+        "status": campaign.budget_tx_status, "tx_hash": campaign.budget_tx_hash,
+        "history": list(campaign.budget_prev_tx_hashes or []),
+        "version": campaign.version, "chain_id": campaign.chain_id,
+        "contract_address": campaign.contract_address, "wallet_address": campaign.wallet_address,
+        "campaign_key": bytes(campaign.campaign_key),
+        "reward_units": parse_units(campaign.reward_per_conversion_units),
+        "budget_units": parse_units(campaign.budget_chain_units),
+        "max_conversions": campaign.max_conversions, "expires_at": campaign.expires_at,
+        "submitted_at": campaign.budget_tx_submitted_at, "error_code": campaign.budget_tx_error_code,
+    }
+
+
+def _lock_budget_campaign(session, snap: dict[str, Any]) -> AcquisitionCampaign | None:
+    campaign = session.scalar(select(AcquisitionCampaign).where(
+        AcquisitionCampaign.id == snap["id"]).with_for_update().execution_options(populate_existing=True))
+    if campaign is None:
+        return None
+    if (campaign.budget_tx_status != snap["status"] or campaign.budget_tx_hash != snap["tx_hash"]
+            or list(campaign.budget_prev_tx_hashes or []) != snap["history"]
+            or campaign.version != snap["version"] or campaign.chain_id != snap["chain_id"]
+            or campaign.contract_address != snap["contract_address"] or campaign.wallet_address != snap["wallet_address"]
+            or bytes(campaign.campaign_key) != snap["campaign_key"]
+            or parse_units(campaign.reward_per_conversion_units) != snap["reward_units"]
+            or parse_units(campaign.budget_chain_units) != snap["budget_units"]
+            or campaign.max_conversions != snap["max_conversions"] or campaign.expires_at != snap["expires_at"]):
+        # A concurrent edit / prepare / submit changed the state while RPC calls were in flight.
+        return None
+    return campaign
+
+
+def _budget_candidate_results(settings: Any, snap: dict[str, Any], latest_block: int, min_confirmations: int) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    expires_ts = int(snap["expires_at"].astimezone(UTC).timestamp())
+    for candidate in _tx_candidates(snap["tx_hash"], snap["history"]):
+        try:
+            receipt = chain.fetch_receipt(settings, candidate)
+            if receipt is None:
+                results.append({"hash": candidate, "kind": "pending", "code": "ME_TX_NOT_CONFIRMED"})
+                continue
+            tx = chain.fetch_transaction(settings, candidate)
+        except chain.ChainRPCError:
+            results.append({"hash": candidate, "kind": "error", "code": "ME_RPC_UNAVAILABLE"})
+            continue
+        if tx is None:
+            results.append({"hash": candidate, "kind": "pending", "code": "ME_TX_NOT_CONFIRMED"})
+            continue
+        verdict = chain.check_budget_receipt(
+            campaign_key=snap["campaign_key"], wallet_address=snap["wallet_address"] or "",
+            contract_address=snap["contract_address"] or "", reward_units=snap["reward_units"],
+            budget_units=snap["budget_units"], max_conversions=snap["max_conversions"],
+            expires_at_ts=expires_ts, tx=tx, receipt=receipt, latest_block=latest_block,
+            min_confirmations=min_confirmations)
+        if verdict.status == "CONFIRMED":
+            results.append({"hash": candidate, "kind": "confirmed", "verdict": verdict})
+        elif verdict.status == "PENDING":
+            results.append({"hash": candidate, "kind": "pending", "code": "ME_TX_NOT_CONFIRMED"})
+        else:
+            results.append({"hash": candidate, "kind": "failed", "code": verdict.error_code, "verdict": verdict})
+    return results
+
+
+def _reconcile_budget(session, settings: Any, snap: dict[str, Any], *, chain_ok: bool,
+                      chain_error: str | None, latest_block: int, expected_chain: int) -> str:
+    if not chain_ok or snap["chain_id"] != expected_chain:
+        error = "ME_CHAIN_ID_MISMATCH" if snap["chain_id"] != expected_chain else (chain_error or "ME_RPC_UNAVAILABLE")
+        if snap["status"] not in ("PENDING", "UNKNOWN") or not snap["tx_hash"]:
+            return "unchanged"
+        locked = _lock_budget_campaign(session, snap)
+        if locked is None:
+            return "skipped"
+        _mark_budget_pending_or_unknown(session, settings, locked, error)
+        return "checked"
+    results = _budget_candidate_results(settings, snap, latest_block,
+                                        int(getattr(settings, "me_tx_confirmations", 1) or 1))
+    if not results:
+        return "unchanged"
+    confirmed = next((row for row in results if row["kind"] == "confirmed"), None)
+    locked = _lock_budget_campaign(session, snap)
+    if locked is None:
+        return "skipped"
+    if confirmed is not None:
+        winning = confirmed["hash"]
+        verdict = confirmed["verdict"]
+        locked.budget_prev_tx_hashes = [h for h in list(locked.budget_prev_tx_hashes or []) if h != winning]
+        locked.budget_tx_hash = winning
+        locked.budget_tx_status = "CONFIRMED"
+        locked.budget_tx_error_code = None
+        locked.budget_confirmed_at = now()
+        locked.updated_at = now()
         session.flush()
-        _system_audit(session, tenant_id=campaign.tenant_id, store_id=campaign.store_id,
-                      action="ACQ_BUDGET_TX_CONFIRMED", target_type="acquisition_campaign", target_id=campaign.id,
-                      details={"tx_hash": campaign.budget_tx_hash, "block_number": verdict.block_number})
-        logger.info("acq.budget.confirmed campaign=%s tx=%s", campaign.id, campaign.budget_tx_hash)
-        return
-    campaign.budget_tx_status = "FAILED"
-    campaign.budget_tx_error_code = verdict.error_code
-    campaign.updated_at = now()
-    session.flush()
-    _system_audit(session, tenant_id=campaign.tenant_id, store_id=campaign.store_id,
-                  action="ACQ_BUDGET_TX_FAILED", target_type="acquisition_campaign", target_id=campaign.id,
-                  details={"tx_hash": campaign.budget_tx_hash, "error_code": verdict.error_code,
-                           "block_number": verdict.block_number})
-    logger.warning("acq.budget.failed campaign=%s tx=%s error=%s", campaign.id, campaign.budget_tx_hash, verdict.error_code)
+        _system_audit(session, tenant_id=locked.tenant_id, store_id=locked.store_id,
+                      action="ACQ_BUDGET_TX_CONFIRMED", target_type="acquisition_campaign", target_id=locked.id,
+                      details={"tx_hash": winning, "block_number": verdict.block_number,
+                               "previous_tx_hash": snap["tx_hash"]})
+        logger.info("acq.budget.confirmed campaign=%s tx=%s", locked.id, winning)
+        return "checked"
+    if snap["status"] == "NONE" and not snap["tx_hash"]:
+        # History-only state (waiting for a new signed tx): keep polling old hashes above.
+        return "unchanged"
+    primary = next((row for row in results if row["hash"] == snap["tx_hash"]), None)
+    if primary is None:
+        return "unchanged"
+    if primary["kind"] == "failed" and all(row["kind"] == "failed" for row in results):
+        locked.budget_tx_status = "FAILED"
+        locked.budget_tx_error_code = primary["code"]
+        locked.updated_at = now()
+        session.flush()
+        _system_audit(session, tenant_id=locked.tenant_id, store_id=locked.store_id,
+                      action="ACQ_BUDGET_TX_FAILED", target_type="acquisition_campaign", target_id=locked.id,
+                      details={"tx_hash": primary["hash"], "error_code": primary["code"],
+                               "block_number": primary.get("verdict").block_number if primary.get("verdict") else None})
+        logger.warning("acq.budget.failed campaign=%s tx=%s error=%s", locked.id, primary["hash"], primary["code"])
+        return "checked"
+    code = primary.get("code") or "ME_TX_NOT_CONFIRMED"
+    _mark_budget_pending_or_unknown(session, settings, locked, code)
+    return "checked"
 
 
 def _mark_settlement_state(session, settlement: AcquisitionSettlement, conversion: AcquisitionConversion | None,
@@ -1618,14 +1717,88 @@ def _mark_settlement_state(session, settlement: AcquisitionSettlement, conversio
     session.flush()
 
 
-def _reconcile_settlement(session, settings: Any, settlement: AcquisitionSettlement, *, chain_ok: bool,
-                          chain_error: str | None, latest_block: int, expected_chain: int) -> None:
+def _settlement_snapshot(session, settlement: AcquisitionSettlement) -> dict[str, Any] | None:
     conversion = session.get(AcquisitionConversion, settlement.conversion_id)
     campaign = session.get(AcquisitionCampaign, settlement.campaign_id)
     if conversion is None or campaign is None:
-        return
-    if not chain_ok or settlement.chain_id != expected_chain:
-        error = "ME_CHAIN_ID_MISMATCH" if settlement.chain_id != expected_chain else (chain_error or "ME_RPC_UNAVAILABLE")
+        return None
+    return {
+        "id": settlement.id, "tenant_id": settlement.tenant_id, "store_id": settlement.store_id,
+        "conversion_id": settlement.conversion_id, "campaign_id": settlement.campaign_id,
+        "status": settlement.tx_status, "tx_hash": settlement.tx_hash,
+        "history": list(settlement.prev_tx_hashes or []),
+        "chain_id": settlement.chain_id, "contract_address": settlement.contract_address,
+        "wallet_address": settlement.wallet_address, "promoter_address": settlement.promoter_address,
+        "amount_units": parse_units(settlement.amount_units), "submitted_at": settlement.submitted_at,
+        "error_code": settlement.error_code,
+        "conversion_hash": bytes(conversion.conversion_hash) if conversion.conversion_hash else None,
+        "campaign_key": bytes(campaign.campaign_key),
+    }
+
+
+def _lock_settlement_bundle(session, snap: dict[str, Any]):
+    # Lock order matches prepare_settlement: conversion -> campaign -> settlement.
+    conversion = session.scalar(select(AcquisitionConversion).where(
+        AcquisitionConversion.id == snap["conversion_id"]).with_for_update().execution_options(populate_existing=True))
+    campaign = session.scalar(select(AcquisitionCampaign).where(
+        AcquisitionCampaign.id == snap["campaign_id"]).with_for_update().execution_options(populate_existing=True))
+    settlement = session.scalar(select(AcquisitionSettlement).where(
+        AcquisitionSettlement.id == snap["id"]).with_for_update().execution_options(populate_existing=True))
+    if conversion is None or campaign is None or settlement is None:
+        return None
+    conversion_hash = bytes(conversion.conversion_hash) if conversion.conversion_hash else None
+    if (settlement.tx_status != snap["status"] or settlement.tx_hash != snap["tx_hash"]
+            or list(settlement.prev_tx_hashes or []) != snap["history"]
+            or settlement.chain_id != snap["chain_id"] or settlement.contract_address != snap["contract_address"]
+            or settlement.wallet_address != snap["wallet_address"] or settlement.promoter_address != snap["promoter_address"]
+            or parse_units(settlement.amount_units) != snap["amount_units"]
+            or conversion_hash != snap["conversion_hash"]
+            or bytes(campaign.campaign_key) != snap["campaign_key"]):
+        # A concurrent prepare / submit / confirm changed state while RPC calls were in flight.
+        return None
+    return conversion, campaign, settlement
+
+
+def _settlement_candidate_results(settings: Any, snap: dict[str, Any], latest_block: int,
+                                  min_confirmations: int) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    for candidate in _tx_candidates(snap["tx_hash"], snap["history"]):
+        try:
+            receipt = chain.fetch_receipt(settings, candidate)
+            if receipt is None:
+                results.append({"hash": candidate, "kind": "pending", "code": "ME_TX_NOT_CONFIRMED"})
+                continue
+            tx = chain.fetch_transaction(settings, candidate)
+        except chain.ChainRPCError:
+            results.append({"hash": candidate, "kind": "error", "code": "ME_RPC_UNAVAILABLE"})
+            continue
+        if tx is None:
+            results.append({"hash": candidate, "kind": "pending", "code": "ME_TX_NOT_CONFIRMED"})
+            continue
+        verdict = chain.check_settlement_receipt(
+            campaign_key=snap["campaign_key"], conversion_hash=snap["conversion_hash"],
+            promoter_address=snap["promoter_address"], wallet_address=snap["wallet_address"],
+            contract_address=snap["contract_address"], amount_units=snap["amount_units"],
+            tx=tx, receipt=receipt, latest_block=latest_block, min_confirmations=min_confirmations)
+        if verdict.status == "CONFIRMED":
+            results.append({"hash": candidate, "kind": "confirmed", "verdict": verdict})
+        elif verdict.status == "PENDING":
+            results.append({"hash": candidate, "kind": "pending", "code": "ME_TX_NOT_CONFIRMED"})
+        else:
+            results.append({"hash": candidate, "kind": "failed", "code": verdict.error_code, "verdict": verdict})
+    return results
+
+
+def _reconcile_settlement(session, settings: Any, snap: dict[str, Any], *, chain_ok: bool,
+                          chain_error: str | None, latest_block: int, expected_chain: int) -> str:
+    if not chain_ok or snap["chain_id"] != expected_chain:
+        error = "ME_CHAIN_ID_MISMATCH" if snap["chain_id"] != expected_chain else (chain_error or "ME_RPC_UNAVAILABLE")
+        if snap["status"] not in ("PENDING", "UNKNOWN") or not snap["tx_hash"]:
+            return "unchanged"
+        bundle = _lock_settlement_bundle(session, snap)
+        if bundle is None:
+            return "skipped"
+        conversion, _campaign, settlement = bundle
         if settlement.tx_status != "UNKNOWN" or settlement.error_code != error:
             previous = settlement.tx_status
             _mark_settlement_state(session, settlement, conversion, "UNKNOWN", error)
@@ -1633,43 +1806,29 @@ def _reconcile_settlement(session, settings: Any, settlement: AcquisitionSettlem
                 _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
                               action="ACQ_SETTLEMENT_UNKNOWN", target_type="acquisition_settlement",
                               target_id=settlement.id, details={"tx_hash": settlement.tx_hash, "error_code": error})
-        return
-    if conversion.conversion_hash is None or not settlement.promoter_address:
+            return "checked" if error == "ME_RPC_UNAVAILABLE" else "unknown"
+        return "unchanged"
+    if snap["conversion_hash"] is None or not snap["promoter_address"]:
+        bundle = _lock_settlement_bundle(session, snap)
+        if bundle is None:
+            return "skipped"
+        conversion, _campaign, settlement = bundle
         _mark_settlement_state(session, settlement, conversion, "FAILED", "ME_TX_EVENT_MISMATCH")
-        return
-    try:
-        receipt = chain.fetch_receipt(settings, settlement.tx_hash)
-        if receipt is None:
-            if (_aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN") and (
-                    settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_TX_NOT_CONFIRMED"):
-                _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
-            return
-        tx = chain.fetch_transaction(settings, settlement.tx_hash)
-    except chain.ChainRPCError:
-        if settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_RPC_UNAVAILABLE":
-            previous = settlement.tx_status
-            _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_RPC_UNAVAILABLE")
-            if previous != "UNKNOWN":
-                _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
-                              action="ACQ_SETTLEMENT_UNKNOWN", target_type="acquisition_settlement",
-                              target_id=settlement.id, details={"tx_hash": settlement.tx_hash, "error_code": "ME_RPC_UNAVAILABLE"})
-        return
-    if tx is None:
-        if _aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN":
-            _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
-        return
-    verdict = chain.check_settlement_receipt(
-        campaign_key=bytes(campaign.campaign_key), conversion_hash=bytes(conversion.conversion_hash),
-        promoter_address=settlement.promoter_address, wallet_address=settlement.wallet_address,
-        contract_address=settlement.contract_address, amount_units=parse_units(settlement.amount_units),
-        tx=tx, receipt=receipt, latest_block=latest_block,
-        min_confirmations=int(getattr(settings, "me_tx_confirmations", 1) or 1))
-    if verdict.status == "PENDING":
-        if (_aged(settlement.submitted_at) or settlement.tx_status == "UNKNOWN") and (
-                settlement.tx_status != "UNKNOWN" or settlement.error_code != "ME_TX_NOT_CONFIRMED"):
-            _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
-        return
-    if verdict.status == "CONFIRMED":
+        return "failed"
+    results = _settlement_candidate_results(settings, snap, latest_block,
+                                            int(getattr(settings, "me_tx_confirmations", 1) or 1))
+    if not results:
+        return "unchanged"
+    confirmed = next((row for row in results if row["kind"] == "confirmed"), None)
+    if confirmed is not None:
+        bundle = _lock_settlement_bundle(session, snap)
+        if bundle is None:
+            return "skipped"
+        conversion, _campaign, settlement = bundle
+        winning = confirmed["hash"]
+        verdict = confirmed["verdict"]
+        settlement.prev_tx_hashes = [h for h in list(settlement.prev_tx_hashes or []) if h != winning]
+        settlement.tx_hash = winning
         settlement.tx_status = "SETTLED"
         settlement.receipt_status = 1
         settlement.block_number = verdict.block_number
@@ -1683,25 +1842,66 @@ def _reconcile_settlement(session, settings: Any, settlement: AcquisitionSettlem
         session.flush()
         _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
                       action="ACQ_SETTLEMENT_VERIFIED", target_type="acquisition_settlement", target_id=settlement.id,
-                      details={"tx_hash": settlement.tx_hash, "block_number": verdict.block_number,
+                      details={"tx_hash": winning, "block_number": verdict.block_number,
                                "amount_units": str(parse_units(settlement.amount_units)),
-                               "promoter_address": settlement.promoter_address})
-        logger.info("acq.settlement.verified settlement=%s tx=%s", settlement.id, settlement.tx_hash)
-        return
-    settlement.tx_status = "FAILED"
-    settlement.receipt_status = verdict.receipt_status
-    settlement.block_number = verdict.block_number
-    settlement.confirmations = verdict.confirmations
-    settlement.error_code = verdict.error_code
-    settlement.updated_at = now()
-    conversion.status = "FAILED"
-    conversion.updated_at = now()
-    session.flush()
-    _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
-                  action="ACQ_SETTLEMENT_FAILED", target_type="acquisition_settlement", target_id=settlement.id,
-                  details={"tx_hash": settlement.tx_hash, "error_code": verdict.error_code,
-                           "block_number": verdict.block_number})
-    logger.warning("acq.settlement.failed settlement=%s tx=%s error=%s", settlement.id, settlement.tx_hash, verdict.error_code)
+                               "promoter_address": settlement.promoter_address,
+                               "previous_tx_hash": snap["tx_hash"]})
+        logger.info("acq.settlement.verified settlement=%s tx=%s", settlement.id, winning)
+        return "settled"
+    if snap["status"] == "PREPARED" and not snap["tx_hash"]:
+        # A retry was prepared while an older tx hash is still being reconciled; no new tx yet.
+        return "unchanged"
+    primary = next((row for row in results if row["hash"] == snap["tx_hash"]), None)
+    if primary is None:
+        return "unchanged"
+    bundle = _lock_settlement_bundle(session, snap)
+    if bundle is None:
+        return "skipped"
+    conversion, _campaign, settlement = bundle
+    if primary["kind"] == "failed" and all(row["kind"] == "failed" for row in results):
+        verdict = primary["verdict"]
+        settlement.tx_status = "FAILED"
+        settlement.receipt_status = verdict.receipt_status
+        settlement.block_number = verdict.block_number
+        settlement.confirmations = verdict.confirmations
+        settlement.error_code = verdict.error_code
+        settlement.updated_at = now()
+        conversion.status = "FAILED"
+        conversion.updated_at = now()
+        session.flush()
+        _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
+                      action="ACQ_SETTLEMENT_FAILED", target_type="acquisition_settlement", target_id=settlement.id,
+                      details={"tx_hash": primary["hash"], "error_code": verdict.error_code,
+                               "block_number": verdict.block_number})
+        logger.warning("acq.settlement.failed settlement=%s tx=%s error=%s",
+                       settlement.id, primary["hash"], verdict.error_code)
+        return "failed"
+    if primary["kind"] == "failed":
+        # The latest tx failed, but an older candidate is still unresolved; never finalize FAILED yet.
+        if settlement.tx_status != "UNKNOWN" or settlement.error_code != primary["code"]:
+            previous = settlement.tx_status
+            _mark_settlement_state(session, settlement, conversion, "UNKNOWN", primary["code"])
+            if previous != "UNKNOWN":
+                _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
+                              action="ACQ_SETTLEMENT_UNKNOWN", target_type="acquisition_settlement",
+                              target_id=settlement.id, details={"tx_hash": settlement.tx_hash, "error_code": primary["code"]})
+            return "unknown"
+        return "unchanged"
+    if primary["kind"] == "pending":
+        if (_aged(snap["submitted_at"]) or snap["status"] == "UNKNOWN") and (
+                snap["status"] != "UNKNOWN" or snap["error_code"] != "ME_TX_NOT_CONFIRMED"):
+            _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_TX_NOT_CONFIRMED")
+            return "unknown"
+        return "unchanged"
+    if snap["status"] != "UNKNOWN" or snap["error_code"] != "ME_RPC_UNAVAILABLE":
+        previous = settlement.tx_status
+        _mark_settlement_state(session, settlement, conversion, "UNKNOWN", "ME_RPC_UNAVAILABLE")
+        if previous != "UNKNOWN":
+            _system_audit(session, tenant_id=settlement.tenant_id, store_id=settlement.store_id,
+                          action="ACQ_SETTLEMENT_UNKNOWN", target_type="acquisition_settlement",
+                          target_id=settlement.id, details={"tx_hash": settlement.tx_hash, "error_code": "ME_RPC_UNAVAILABLE"})
+        return "checked"
+    return "unchanged"
 
 
 def reconcile_chain(session, settings: Any, *, limit: int = RECONCILE_BATCH) -> dict[str, int]:
@@ -1726,37 +1926,44 @@ def reconcile_chain(session, settings: Any, *, limit: int = RECONCILE_BATCH) -> 
         chain_ok = False
         chain_error = "ME_RPC_UNAVAILABLE"
     budget_limit = max(1, limit // 2)
-    budgets = list(session.scalars(select(AcquisitionCampaign).where(
-        AcquisitionCampaign.budget_tx_status.in_(("PENDING", "UNKNOWN"))).order_by(
-        AcquisitionCampaign.updated_at).limit(budget_limit)))
-    for campaign in budgets:
-        if not campaign.budget_tx_hash:
-            continue
+    budget_history = func.jsonb_array_length(AcquisitionCampaign.budget_prev_tx_hashes) > 0
+    budget_rows = session.scalars(select(AcquisitionCampaign).where(or_(
+        AcquisitionCampaign.budget_tx_status.in_(("PENDING", "UNKNOWN")),
+        and_(AcquisitionCampaign.budget_tx_status == "NONE", budget_history),
+    )).order_by(AcquisitionCampaign.updated_at).limit(budget_limit))
+    budget_snapshots = [snap for snap in (_budget_snapshot(row) for row in budget_rows)
+                        if _tx_candidates(snap["tx_hash"], snap["history"])]
+    for snap in budget_snapshots:
         summary["budget_checked"] += 1
         try:
-            _reconcile_budget(session, settings, campaign, chain_ok=chain_ok, chain_error=chain_error,
-                              latest_block=latest_block, expected_chain=expected_chain)
+            if _reconcile_budget(session, settings, snap, chain_ok=chain_ok, chain_error=chain_error,
+                                 latest_block=latest_block, expected_chain=expected_chain) == "skipped":
+                summary["skipped"] += 1
         except Exception:  # pragma: no cover - defensive isolation, next tick retries
-            logger.exception("acq.budget.reconcile_error campaign=%s", campaign.id)
-    remaining = max(limit - len(budgets), 1)
-    settlements = list(session.scalars(select(AcquisitionSettlement).where(
-        AcquisitionSettlement.tx_status.in_(("PENDING", "UNKNOWN"))).order_by(
-        AcquisitionSettlement.updated_at).limit(remaining)))
-    for settlement in settlements:
-        if not settlement.tx_hash:
-            continue
+            logger.exception("acq.budget.reconcile_error campaign=%s", snap["id"])
+    remaining = max(limit - len(budget_snapshots), 1)
+    settlement_history = func.jsonb_array_length(AcquisitionSettlement.prev_tx_hashes) > 0
+    settlement_rows = session.scalars(select(AcquisitionSettlement).where(or_(
+        AcquisitionSettlement.tx_status.in_(("PENDING", "UNKNOWN")),
+        and_(AcquisitionSettlement.tx_status == "PREPARED", settlement_history),
+    )).order_by(AcquisitionSettlement.updated_at).limit(remaining))
+    settlement_snapshots = [snap for snap in (_settlement_snapshot(session, row) for row in settlement_rows)
+                            if snap is not None and _tx_candidates(snap["tx_hash"], snap["history"])]
+    for snap in settlement_snapshots:
         summary["settlement_checked"] += 1
         try:
-            _reconcile_settlement(session, settings, settlement, chain_ok=chain_ok, chain_error=chain_error,
-                                  latest_block=latest_block, expected_chain=expected_chain)
-            if settlement.tx_status == "SETTLED":
+            result = _reconcile_settlement(session, settings, snap, chain_ok=chain_ok, chain_error=chain_error,
+                                           latest_block=latest_block, expected_chain=expected_chain)
+            if result == "settled":
                 summary["settled"] += 1
-            elif settlement.tx_status == "FAILED":
+            elif result == "failed":
                 summary["failed"] += 1
-            elif settlement.tx_status == "UNKNOWN" and settlement.error_code != "ME_RPC_UNAVAILABLE":
+            elif result == "unknown":
                 summary["unknown"] += 1
+            elif result == "skipped":
+                summary["skipped"] += 1
         except Exception:  # pragma: no cover - defensive isolation, next tick retries
-            logger.exception("acq.settlement.reconcile_error settlement=%s", settlement.id)
+            logger.exception("acq.settlement.reconcile_error settlement=%s", snap["id"])
     try:
         cleanup_anonymous(session, settings)
     except Exception:  # pragma: no cover - cleanup must never break settlement verification

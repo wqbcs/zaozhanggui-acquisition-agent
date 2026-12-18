@@ -86,6 +86,7 @@ class AcquisitionCampaign(Scoped, Base):
     chain_id: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
     contract_address: Mapped[str | None] = mapped_column(sa.String(42), nullable=True)
     budget_tx_hash: Mapped[str | None] = mapped_column(sa.String(66), nullable=True)
+    budget_prev_tx_hashes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=sa.text("'[]'::jsonb"))
     budget_tx_status: Mapped[str] = mapped_column(sa.String(16), nullable=False, default="NONE", server_default="NONE")
     budget_tx_submitted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     budget_tx_error_code: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
@@ -112,6 +113,7 @@ class AcquisitionCampaign(Scoped, Base):
         sa.CheckConstraint("budget_tx_hash IS NULL OR budget_tx_hash ~ '^0x[0-9a-f]{64}$'", name="ck_acq_campaigns_tx_hash"),
         sa.CheckConstraint("jsonb_typeof(offer_json)='object' AND jsonb_typeof(content_json)='object' AND jsonb_typeof(channels_json)='array'",
                            name="ck_acq_campaigns_json"),
+        sa.CheckConstraint("jsonb_typeof(budget_prev_tx_hashes)='array'", name="ck_acq_campaigns_budget_prev_hashes"),
         sa.Index("ix_acq_campaigns_store_status", "tenant_id", "store_id", "status"),
         sa.Index("ix_acq_campaigns_budget_tx", "budget_tx_status"),
     )
@@ -238,6 +240,7 @@ class AcquisitionSettlement(Scoped, Base):
     promoter_address: Mapped[str] = mapped_column(sa.String(42), nullable=False)
     amount_units: Mapped[Decimal] = mapped_column(sa.Numeric(78, 0), nullable=False)
     tx_hash: Mapped[str | None] = mapped_column(sa.String(66), nullable=True)
+    prev_tx_hashes: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=sa.text("'[]'::jsonb"))
     tx_status: Mapped[str] = mapped_column(sa.String(16), nullable=False, default="PREPARED", server_default="PREPARED")
     receipt_status: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     block_number: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
@@ -262,6 +265,7 @@ class AcquisitionSettlement(Scoped, Base):
         sa.CheckConstraint("tx_status IN ('PREPARED','PENDING','SETTLED','FAILED','UNKNOWN')", name="ck_acq_settlements_status"),
         sa.CheckConstraint("amount_units >= 0", name="ck_acq_settlements_amount"),
         sa.CheckConstraint("tx_hash IS NULL OR tx_hash ~ '^0x[0-9a-f]{64}$'", name="ck_acq_settlements_tx_hash"),
+        sa.CheckConstraint("jsonb_typeof(prev_tx_hashes)='array'", name="ck_acq_settlements_prev_hashes"),
         sa.CheckConstraint("contract_address ~ '^0x[0-9a-f]{40}$' AND wallet_address ~ '^0x[0-9a-f]{40}$' "
                            "AND promoter_address ~ '^0x[0-9a-f]{40}$'", name="ck_acq_settlements_addresses"),
         sa.Index("ix_acq_settlements_status", "tx_status"),

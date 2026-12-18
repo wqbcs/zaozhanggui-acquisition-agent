@@ -83,7 +83,7 @@ flowchart LR
     W -->|eth_sendTransaction| C
 ```
 
-No new services or processes: the acquisition module is a self-contained package inside the existing FastAPI app (`backend/app/acquisition/{models,schemas,service,routes,chain,keccak}.py`), with one Alembic migration `0014_acquisition_campaigns` (7 tables) and a 15-second reconciliation hook in the existing worker. The old business logic was not modified. Full design (Chinese, with ADRs, API contract, error codes, state machines): `docs/01-架构设计.md`, `docs/02-泳道图与关键流程.md`, `docs/03-开发规范.md`, `docs/04-任务分解与里程碑.md` in the project folder.
+No new services or processes: the acquisition module is a self-contained package inside the existing FastAPI app (`backend/app/acquisition/{models,schemas,service,routes,chain,keccak}.py`), with Alembic migrations `0014_acquisition_campaigns` (7 tables) and `0015_acquisition_tx_history` (per-row history of superseded budget/settlement tx hashes). The worker reconciles every candidate hash under row locks and skips stale snapshots; the old business logic was not modified. Full design (Chinese, with ADRs, API contract, error codes, state machines): `docs/01-架构设计.md`, `docs/02-泳道图与关键流程.md`, `docs/03-开发规范.md`, `docs/04-任务分解与里程碑.md` in the project folder.
 
 ### Data model (7 tables)
 
@@ -107,14 +107,14 @@ No new services or processes: the acquisition module is a self-contained package
 |---|---|---|
 | Contract tests | `cd contracts && forge test` (+ `forge fmt --check`, `forge build --sizes`) | 29 passed; fmt clean; runtime size 3,228 B (margin 21,348 B) |
 | Backend pure unit tests (ABI selectors/topics, calldata layout, conversion hash, all receipt verdict branches, RPC transport retries/errors) | `cd backend && pytest -q tests/test_acquisition_chain.py` | 19 passed |
-| Backend e2e (acquisition) | `cd backend && pytest -q tests/test_acquisition.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 11 passed |
+| Backend e2e (acquisition) | `cd backend && pytest -q tests/test_acquisition.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 14 passed |
 | Backend regression | `pytest -q tests/test_migrations.py tests/test_business_flow.py tests/test_worker.py` | 19 passed |
 | Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py backend/tests/test_acquisition_chain.py` | All checks passed |
 | Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
 | Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 35 passed (8 for acquisition pure helpers) |
 | Full-stack real-chain dry run (local Anvil, chain id 400) | `python scripts/local_anvil_full_flow_smoke.py` against uvicorn + worker + PostgreSQL + built SPA | **34 / 34 checks passed** (see below) |
 
-The acquisition e2e tests create isolated schemas per test and monkeypatch only the read-only RPC calls; they cover: feature flag off, template fallback drafting, approval invalidation after edits, idempotent replay, budget prepare→submit→FAILED→re-prepare→CONFIRMED→activate, claim/view dedupe and rate limiting, claim before start, settlement unique tx and duplicate 409, receipt/event mismatch → FAILED → retry → SETTLED, wrong-chain → UNKNOWN → RPC outage → recovery → SETTLED, role and cross-tenant isolation.
+The acquisition e2e tests create isolated schemas per test and monkeypatch only the read-only RPC calls; they cover: feature flag off, template fallback drafting, approval invalidation after edits, idempotent replay, budget prepare→submit→FAILED→re-prepare→CONFIRMED→activate, UNKNOWN tx preserved across re-prepare and later confirmed from hash history, stale worker snapshot skipped after a concurrent retry, claim/view dedupe and rate limiting, claim before start, settlement unique tx and duplicate 409, receipt/event mismatch → FAILED → retry → SETTLED, wrong-chain → UNKNOWN → RPC outage → recovery → SETTLED, role and cross-tenant isolation.
 
 #### Full-stack real-chain dry run (evidence: `docs/acquisition/evidence/local-fullstack-anvil-flow.md`)
 
@@ -182,9 +182,10 @@ zaozhanggui/
 ├─ contracts/                              Foundry project (CampaignRewardVault + tests + Deploy.s.sol)
 ├─ backend/
 │  ├─ alembic/versions/0014_acquisition_campaigns.py
+│  ├─ alembic/versions/0015_acquisition_tx_history.py
 │  ├─ app/acquisition/{models,schemas,service,routes,chain,keccak}.py
 │  └─ tests/
-│     ├─ test_acquisition.py               (11 e2e tests)
+│     ├─ test_acquisition.py               (14 e2e tests)
 │     └─ test_acquisition_chain.py         (19 pure unit tests: ABI, keccak, receipt verdicts, RPC)
 ├─ frontend/
 │  ├─ src/acquisition.ts                   API client, DTOs, EIP-1193 helpers, pure helpers
