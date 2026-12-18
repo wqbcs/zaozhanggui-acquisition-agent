@@ -11,6 +11,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Full-stack real-chain dry run (uvicorn + worker + PG + built SPA + Anvil chain 400): 34/34 checks incl. worker receipt/event verification and public claim → settle | ✅ | `scripts/local_anvil_full_flow_smoke.py`, `docs/acquisition/evidence/local-fullstack-anvil-flow.md` |
 | Real-browser walkthrough of merchant workspace + anonymous public page (rendered AX text; built-in browser viewport is 0×0 so no screenshots) | ✅ | `docs/acquisition/evidence/local-fullstack-anvil-flow.md §3` |
 | Desktop + mobile screenshots via real headless Chrome against the local full stack (login → acquisition workspace → public page before/after claim) | ✅ | `docs/acquisition/evidence/screenshots/` (9 PNG + README) |
+| Silent 35 s local walkthrough screen recording (real login typing → workspace scroll → mobile public page claim), H.264, no audio — local stack only, not the final narrated demo | ✅ | `docs/acquisition/evidence/local-stack-walkthrough.mp4` + `.md` |
 | Backend module (7 tables, migration `0014`, service, routes, chain verifier, worker reconcile) | ✅ | `backend/app/acquisition/`, commit `56b0f99` |
 | Backend e2e tests 11 + chain pure unit tests 19 + regression 19, ruff clean | ✅ | `backend/tests/test_acquisition_chain.py`, `test_acquisition.py`, commit `24bdc1f` |
 | Full backend `pytest` regression on local PostgreSQL (Windows) | ✅ | 30/30 acquisition tests pass; only 9 pre-existing Linux-only tests fail (`fcntl` / `os.chown` in `test_modelscope_compatibility.py`) |
