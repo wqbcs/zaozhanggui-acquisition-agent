@@ -52,8 +52,23 @@
 1. 在浏览器打开 faucet，向 `deployer` 地址领测试币（部署 `CampaignRewardVault` 需要）；向 `merchant` 地址领测试币（`createCampaign` 的 `value = 单笔奖励 × 最大次数`）；向 `promoter` 或商家操作钱包领少量 gas（`settle` 的 gas 由商家/调用者支付）。随后执行 `contracts/script/Deploy.s.sol`，写入 `ME_REWARD_CONTRACT_ADDRESS` 并开启 `ACQUISITION_ENABLED=true`。
 2. 或提供一个已有测试网余额的私钥给部署者，仅用于部署与发测试交易（不进仓库）。
 
+## 6. 官方文档补充（2026-12-18 抓取）
+
+来源：<https://docs.mec.me/docs/development-guides/for-developers/>（ME Hub Development Guide，文档版本 v2.0.0，更新于 2026-02-09）与 <https://www.mec.me/zh-TW/developer-center>（开发者中心）。
+
+| 项 | 官方文档值 | 与实测的关系 |
+|---|---|---|
+| 测试网 Chain ID（Cosmos 侧） | `mechain_400-1` | EVM 数值 chain id 实测为 `400`，配置使用 `ME_EVM_CHAIN_ID=400` |
+| 测试网原生币符号 | `MEC` | 已写入 `.env.example` 的 `ME_NATIVE_CURRENCY_NAME/SYMBOL=MEC` |
+| Explorer | `https://www.explorer-testnet.me/`（文档标注「Feature under development」） | 与实测「React SPA，无公开 Blockscout API」一致 |
+| ME Hub 节点（Cosmos） | RPC `https://beta-hub-26657.explorer-testnet.me`、REST `https://beta-hub-1317.explorer-testnet.me`、gRPC `https://beta-da-9090.explorer-testnet.me:9090` | 非 EVM RPC；EVM 交易仍用实测的 `http://118.175.0.249:8545` |
+| 测试币获取方式 | 官方 faucet 网站（开发中）、加入社区 Discord 申请、联系开发团队；每地址 24h 一次、限量、仅测试 | 与实测 faucet 需 Turnstile + 邮箱一致；自动领水不可行 |
+| 钱包集成 | 官方推荐 MetaMask 集成与 Web3.js/Ethers.js 等以太坊兼容工具 | 产品采用 EIP-1193 `window.ethereum`，与官方推荐路径一致 |
+
+> 官方文档同时说明测试网/浏览器功能仍在建设中；如评审前仍无法自动领水，可在本仓库证据中同时提交本地 Anvil（chain 400）全链路实测记录（`local-fullstack-anvil-flow.md`）作为可核验的补充证据，但不会将其冒充为 ME 测试网交易。
+
 ## 7. 本地已验证（不依赖测试网余额）
 
-- 本地 anvil（127.0.0.1:8546）部署 `CampaignRewardVault` 并完成 `createCampaign → settle → withdrawRemainder` 冒烟通过；Foundry 单测 29 项全部通过。
+- 本地 anvil（127.0.0.1:8546，`--chain-id 400`）部署 `CampaignRewardVault` 并完成 `createCampaign → settle → withdrawRemainder` 冒烟通过；随后又以完整产品栈（uvicorn + worker + PG + 构建后前端）跑通 34 项真实 HTTP/真实链上交易核验，见 `local-fullstack-anvil-flow.md`。Foundry 单测 29 项全部通过。
 - 后端 `tests/test_acquisition.py` 11 项端到端测试全部通过（monkeypatch 只读 RPC 回执），覆盖预算提交/失败重试/确认、转化确认/拒绝、结算核验/事件不匹配/错链恢复等。
 - 前端 `npm run build` 通过；`npm test` 35 项通过（含获客纯函数 8 项）。

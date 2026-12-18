@@ -111,8 +111,13 @@ No new services or processes: the acquisition module is a self-contained package
 | Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py` | All checks passed |
 | Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
 | Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 35 passed (8 for acquisition pure helpers) |
+| Full-stack real-chain dry run (local Anvil, chain id 400) | `python scripts/local_anvil_full_flow_smoke.py` against uvicorn + worker + PostgreSQL + built SPA | **34 / 34 checks passed** (see below) |
 
 The acquisition e2e tests create isolated schemas per test and monkeypatch only the read-only RPC calls; they cover: feature flag off, template fallback drafting, approval invalidation after edits, idempotent replay, budget prepare→submit→FAILED→re-prepare→CONFIRMED→activate, claim/view dedupe and rate limiting, claim before start, settlement unique tx and duplicate 409, receipt/event mismatch → FAILED → retry → SETTLED, wrong-chain → UNKNOWN → RPC outage → recovery → SETTLED, role and cross-tenant isolation.
+
+#### Full-stack real-chain dry run (evidence: `docs/acquisition/evidence/local-fullstack-anvil-flow.md`)
+
+Because the ME testnet faucet requires a manual Turnstile + email step, we additionally ran the **entire product stack for real** on a local Anvil EVM chain configured with `--chain-id 400` and the real `CampaignRewardVault` bytecode: uvicorn serving the built SPA + API, the worker on its 15 s reconcile loop, PostgreSQL with migration `0014`, and `cast send` signing the exact `to/data/value` returned by the backend `chain/prepare` and `settlement/prepare` endpoints. The smoke script verified 34 checks end to end: store profile → template draft → create/approve/edit-revoke/re-approve → links → `createCampaign` broadcast → worker receipt + `CampaignCreated` verification → `CONFIRMED` → campaign activation → anonymous public page view/claim (with dedupe) → merchant confirms conversion → `settle` broadcast → worker receipt + `RewardPaid` verification → `SETTLED`, promoter balance `+1 MEC`, `conversionUsed(hash) == true`, duplicate settlement rejected with 409, two-column summary correct, campaign end, admin diagnostics. The merchant workspace and the anonymous `/c/{token}` page were also loaded in a real browser and their rendered states verified (the built-in browser reports a 0×0 viewport, so evidence is recorded as rendered accessibility-tree text rather than screenshots). This is clearly labelled as a **local chain** dry run, not as a ME testnet transaction.
 
 ### Run the full product locally
 
@@ -135,8 +140,8 @@ ME_EVM_RPC_URL=http://118.175.0.249:8545
 ME_PUBLIC_RPC_URL=<only if a credential-free public RPC may be given to wallets>
 ME_EXPLORER_TX_BASE_URL=https://www.explorer-testnet.me/tx
 ME_REWARD_CONTRACT_ADDRESS=<deployed CampaignRewardVault address>
-ME_NATIVE_CURRENCY_NAME=<native currency name>
-ME_NATIVE_CURRENCY_SYMBOL=<native currency symbol>
+ME_NATIVE_CURRENCY_NAME=MEC
+ME_NATIVE_CURRENCY_SYMBOL=MEC
 ME_NATIVE_CURRENCY_DECIMALS=18
 ME_TX_CONFIRMATIONS=1
 ```
@@ -163,8 +168,8 @@ forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --broadcast
 
 **Limitations / pending (not claimed as done):**
 
-- Live testnet contract deployment, `createCampaign` and `settle` transactions have **not** been broadcast yet: they are blocked on obtaining testnet funds via the faucet (manual browser step) — or a funded testnet key. The contract itself was smoke-tested end-to-end on a local Anvil chain (deploy → createCampaign → settle → withdrawRemainder) and the backend verification pipeline is covered by the e2e tests above.
-- The development machine has no browser wallet extension, so the EIP-1193 signing path is verified by type-check/build and code review, not by a live wallet recording yet.
+- Live testnet contract deployment, `createCampaign` and `settle` transactions have **not** been broadcast on ME testnet yet: they are blocked on obtaining testnet MEC via the faucet (manual Turnstile + email step; official docs also list Discord/contacting the team) — or on a funded testnet key. The contract and the full verification pipeline were instead run end-to-end on a local Anvil chain with chain id 400 through the real HTTP server and worker (34/34 checks, see above), plus 29 Foundry tests and 11 backend e2e tests.
+- The development machine has no browser wallet extension, so the EIP-1193 signing path is verified by type-check/build, code review and the DOM-driven browser walkthrough of the workspace and public page — not yet by a live wallet recording. The exact calldata/value produced by the backend was signed and broadcast unchanged on the local Anvil chain.
 - `ACQUISITION_ENABLED` defaults to `false`; the hosted demo deployment is not yet published.
 
 ---
@@ -184,11 +189,13 @@ zaozhanggui/
 │  ├─ src/pages/AcquisitionPage.tsx        merchant workspace (7 sections)
 │  ├─ src/pages/PublicCampaignPage.tsx     public /c/{token} page
 │  └─ src/acquisition.css
+├─ scripts/local_anvil_full_flow_smoke.py  reproducible real-HTTP + real-chain dry run (Anvil chain id 400)
 └─ docs/acquisition/
    ├─ harbor-submission.md                 this document
    ├─ demo-script.md                       demo video shot list
    ├─ submission-checklist.md              submission checklist & manual steps
    └─ evidence/
-      ├─ me-network-facts.md               ME testnet facts & faucet blocker
+      ├─ me-network-facts.md               ME testnet facts, official docs notes & faucet blocker
+      ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
       └─ CampaignRewardVault.artifact.json compiled ABI/bytecode
 ```

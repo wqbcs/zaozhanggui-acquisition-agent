@@ -29,3 +29,6 @@ uploads/
 .DS_Store
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Local Anvil smoke output
+scripts/local-anvil-flow-evidence.json

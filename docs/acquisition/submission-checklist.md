@@ -8,18 +8,20 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 |---|---|---|
 | Foundry contract `CampaignRewardVault` + 29 tests | ✅ | `contracts/`, `forge test` |
 | Local Anvil smoke: deploy → createCampaign → settle → withdrawRemainder | ✅ | session log; artifact in `docs/acquisition/evidence/` |
+| Full-stack real-chain dry run (uvicorn + worker + PG + built SPA + Anvil chain 400): 34/34 checks incl. worker receipt/event verification and public claim → settle | ✅ | `scripts/local_anvil_full_flow_smoke.py`, `docs/acquisition/evidence/local-fullstack-anvil-flow.md` |
+| Real-browser walkthrough of merchant workspace + anonymous public page (rendered AX text; built-in browser viewport is 0×0 so no screenshots) | ✅ | `docs/acquisition/evidence/local-fullstack-anvil-flow.md §3` |
 | Backend module (7 tables, migration `0014`, service, routes, chain verifier, worker reconcile) | ✅ | `backend/app/acquisition/`, commit `56b0f99` |
 | Backend e2e tests 11 + regression 19, ruff clean | ✅ | `backend/tests/test_acquisition.py`, commit `0b1f4c6` |
 | Frontend workspace (7 sections), public page `/c/{token}`, EIP-1193 wallet flow, QR | ✅ | `frontend/src/`, commit `a685bd5` |
 | Frontend build + 35 tests (8 acquisition) | ✅ | `npm run build`, `npm test` |
 | Design docs updated (architecture ADR-10/11/12, routes, error codes, testnet facts) | ✅ | `docs/01-架构设计.md`, `docs/04-任务分解与里程碑.md` |
-| ME testnet facts evidence | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` |
+| ME testnet facts evidence (RPC chain 400, `eth_sendTransaction` unavailable, faucet blocker, official docs: symbol `MEC`) | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` |
 | English submission description | ✅ | `zaozhanggui/docs/acquisition/harbor-submission.md` |
 | Demo script | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
 
 ## B. Manual steps still required (blocked on faucet / user action)
 
-1. **Get testnet funds** — open `https://www.mec.me/en-US/faucet` in a browser, complete Turnstile + email, request funds for:
+1. **Get testnet MEC** — open `https://www.mec.me/en-US/faucet` in a browser, complete Turnstile + email (official docs also list joining the community Discord or contacting the dev team), request funds for:
    - deployer `0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5` (contract deployment gas)
    - merchant `0x49e4aD879F400B112a4A904799be96024E174683` (budget `value` + gas)
    - optionally promoter `0x2Ab2B4e342B59beDD90204c1294B9f47AbB560cD` (not required; payout arrives from vault)
