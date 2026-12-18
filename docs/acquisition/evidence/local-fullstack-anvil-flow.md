@@ -68,3 +68,9 @@
 | 手机端截图 | ⏳ 内置浏览器无法截屏（viewport 0x0） | ⏳ 待在线部署后补拍 |
 
 > 说明：由于验证链不是 ME 测试网，本文档中的地址/哈希仅作本地证据，不填写到提交表单的「ME 测试网链上证据」栏目。
+
+## 5. 审查修复后复跑（2026-12-18）
+
+- 提交 `d92fc89` 引入迁移 `0015_acquisition_tx_history` 与 worker 行锁/历史哈希核验后，重新部署本地 Anvil（chain id 400，合约 `0x5FbDB2315678afecb367f032d93F642f64180aa3`），将 `zzg_demo` 升级到 `0015_acquisition_tx_history (head)`，重启 uvicorn（7891）+ worker（1s tick）后重跑 `python scripts/local_anvil_full_flow_smoke.py --keep-active`。
+- 结果：**TOTAL=34 PASS=34 FAIL=0**。本轮本地临时链证据：活动 `07946f61-2128-4bb5-aad8-bd6c2a22469f`，预算 tx `0x4067222d190f873761c59079b46070cd5c7f182af00e1b884b36ad5665e855fc`，结算 tx `0x7928fa1967a70e9399f435b3e32db575968699f5606bd260a249ee787b3c86ab`，`settlement/prepare` 返回包含 `campaign_id`，worker 自动完成 `CONFIRMED` / `SETTLED`，推广员余额 `+1 MEC`、`conversionUsed == true`。
+- 说明：这次复跑仍是本地 Anvil 演练，不冒充 ME 测试网真实交易；ME 测试网部署仍等待人工 faucet 领水。
