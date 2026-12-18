@@ -1,0 +1,194 @@
+# 灶掌柜 (ZaoZhangGui) · Acquisition Agent with ME Network Reward Settlement
+
+**Harbor Hackathon 2026 submission · Track 1 — On-chain Finance & Transactions**
+
+| Field | Value |
+|---|---|
+| Project | 灶掌柜 · 实体商家获客 AI 运营 Agent (Acquisition Agent for offline merchants) |
+| Track | 1 · 链上金融与交易 (On-chain Finance & Transactions) |
+| Track fit | Reward escrow + per-conversion on-chain settlement, verifiable receipts, merchant-funded campaign budget |
+| Repository | `zaozhanggui/` (this repo), branch `feature/acquisition-agent-me` |
+| Baseline commit (before this feature) | `8a9c671` |
+| Head commit | latest commit on `feature/acquisition-agent-me` at submission time (see `git log -1`) |
+
+---
+
+## 1. What we built
+
+Small restaurants already use 灶掌柜 as a multi-platform operations workbench (sales analytics, package costing, content studio, AI customer service). **Acquisition Agent** extends the same product with a closed loop from marketing idea to verifiable on-chain payout:
+
+1. **Store profile → campaign draft** — the merchant enters industry, region, services, brand tone, audience and constraints. The agent generates a structured campaign draft (title, goal, audience, offer, offer conditions, channel copy, execution steps, success metrics, assumptions, risks) using the store's configured LLM planner, and **falls back to a deterministic template** with explicit `missing_fields / assumptions / risks` when no model is configured or the draft fails schema validation. A draft is never treated as approved.
+2. **Human approval gate** — the merchant reviews and edits the draft, then explicitly approves the exact version (`expected_version` + `approved_content_hash`). Any edit after approval revokes approval and bumps the version. Active campaigns freeze reward/budget/time fields.
+3. **Public acquisition page `/c/{token}`** — a mobile-first anonymous page (no login, zero PII) shows the approved offer, conditions, validity window and privacy notice. Visits and "claim" events are recorded with an anonymous cookie scoped by `Path` to that campaign and hashed identifiers only. Links can carry a referral code per channel (own QR / promoter address).
+4. **Merchant confirms real conversions** — each anonymous claim appears in the merchant's conversion list; the merchant confirms (a real in-store redemption) or rejects with a reason. Confirmation freezes a `conversion_hash = keccak(campaign_key, conversion_id, promoter)` and the reward snapshot.
+5. **On-chain reward settlement on ME Network (EVM chain id `400`)** —
+   - Merchant funds the campaign budget through a browser wallet (EIP-1193) calling `CampaignRewardVault.createCampaign` with `value = rewardPerConversion × maxConversions`.
+   - For each confirmed conversion with a promoter, the backend builds the `settle(campaignKey, conversionHash, promoter)` calldata; the merchant signs it in the wallet; the contract pays the promoter and emits `RewardPaid`.
+   - **The backend is the source of truth**: a worker polls the ME EVM RPC every 15 s, fetches the transaction, receipt and logs, and only marks a settlement `SETTLED` (or a budget `CONFIRMED`) after verifying chain id, `to` address, function selector, event topic, campaign key / conversion hash / promoter / amount, and confirmations. Reverts, event mismatches and wrong-chain transactions become `FAILED` with specific error codes; missing receipts become `UNKNOWN` and are re-verified later.
+   - After a campaign ends, the merchant can reclaim unspent budget (`withdrawRemainder`).
+6. **Two-column dashboard** — off-chain activity metrics (views, claims, pending/confirmed/rejected, by-channel attribution) are shown **separately** from on-chain verified settlement facts, each labelled with its source. Marketing budget in CNY and reward budget in testnet native units are displayed side by side and never converted into each other.
+
+### ME Network integration depth
+
+| Capability | Where |
+|---|---|
+| Chain id check & wrong-network guard | `me_evm_chain_id`, `chain.py`, `switchWalletChain()` in frontend |
+| Read-only JSON-RPC client (no credentials to browser) | `acquisition/chain.py` (`httpx`, retries, strict timeouts) |
+| ABI encoding for `createCampaign` / `settle` | `chain.py` (`SELECTOR_CREATE`, `SELECTOR_SETTLE`), pure Python Keccak-256 |
+| Receipt & event verification (topic0, contract, decoded fields) | `check_budget_receipt` / `check_settlement_receipt`, `worker.reconcile_acquisition` |
+| Explorer deep links | `ME_EXPLORER_TX_BASE_URL` → `explorer_url` in API responses |
+| Wallet flow (connect / switch or add chain / send tx) | `frontend/src/acquisition.ts`, `AcquisitionPage.tsx` |
+| Graceful failure states & retries | `PENDING / UNKNOWN / FAILED`, error codes `ME_RPC_UNAVAILABLE`, `ME_TX_NOT_CONFIRMED`, `ME_TX_REVERTED`, `ME_TX_EVENT_MISMATCH`, `ME_CONTRACT_MISMATCH`, `ME_CHAIN_ID_MISMATCH`, `WALLET_ADDRESS_MISMATCH` |
+| Feature flag & independent rollout | `ACQUISITION_ENABLED` (default `false`): routes return 503, migration and UI load with the feature off |
+
+The contract `CampaignRewardVault` lives in `zaozhanggui/contracts/` (Foundry, Solidity 0.8.24):
+
+- write: `createCampaign`, `settle` (idempotent per `conversionHash`, checks campaign window, remaining budget, promoter address), `closeCampaign`, `withdrawRemainder`
+- read: `getCampaign`, `conversionUsed`
+- events: `CampaignCreated`, `RewardPaid`, `CampaignClosed`; reentrancy guard + CEI; custom errors
+- **29 Foundry tests** (unit + fuzz/invariants + reentrancy) pass locally (`forge test`).
+
+---
+
+## 2. Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        M[Merchant workspace<br/>AcquisitionPage]
+        P[Public page /c/token<br/>anonymous, mobile-first]
+        W[EIP-1193 wallet]
+    end
+    subgraph FastAPI
+        API[/api/v1/acquisition/*/]
+        PUB[/public/campaigns/*/]
+        SVC[acquisition.service<br/>state machine, idempotency]
+        CH[acquisition.chain<br/>read-only RPC + verification]
+    end
+    WK[Existing worker<br/>15s tick reconcile]
+    DB[(PostgreSQL)]
+    RPC[ME EVM RPC 400]
+    C[CampaignRewardVault]
+
+    M --> API
+    M --> W
+    P --> PUB
+    API --> SVC
+    PUB --> SVC
+    SVC --> DB
+    SVC --> CH
+    CH --> RPC --> C
+    WK --> DB
+    WK --> CH
+    W -->|eth_sendTransaction| C
+```
+
+No new services or processes: the acquisition module is a self-contained package inside the existing FastAPI app (`backend/app/acquisition/{models,schemas,service,routes,chain,keccak}.py`), with one Alembic migration `0014_acquisition_campaigns` (7 tables) and a 15-second reconciliation hook in the existing worker. The old business logic was not modified. Full design (Chinese, with ADRs, API contract, error codes, state machines): `docs/01-架构设计.md`, `docs/02-泳道图与关键流程.md`, `docs/03-开发规范.md`, `docs/04-任务分解与里程碑.md` in the project folder.
+
+### Data model (7 tables)
+
+`acquisition_profiles`, `acquisition_campaigns`, `acquisition_campaign_versions`, `acquisition_referral_links`, `acquisition_events`, `acquisition_conversions`, `acquisition_settlements` — all tenant/store scoped, all hashes/tx hashes constrained by DB `CHECK`, uuid ids, UTC timestamps.
+
+### Security & privacy highlights
+
+- Zero PII: no name, phone, IP or full user-agent is stored for visitors; anonymous cookie `zzg_anon` is `HttpOnly`, `SameSite=Lax`, path-scoped to the single campaign URL; claim uniqueness on `(campaign_id, claim_hash)`.
+- Public token is never stored in plaintext: derived with HMAC-SHA256 over the campaign key and stored as SHA-256 only.
+- Backend never holds merchant or promoter private keys; calldata is generated only server-side; the frontend only forwards `{from,to,data,value}` to the wallet and never encodes ABI itself (no `viem` dependency).
+- Rate limiting on public writes; strict DTOs (`extra=forbid`); CSRF + idempotency keys for every merchant write; cross-tenant access returns 404; audit log on every state change.
+- `is_test_data` marks testnet data; UI shows "ME 测试网资产，非真实收入".
+
+---
+
+## 3. How to run / verify
+
+### Automated checks (all reproducible locally)
+
+| Check | Command | Result (2026-12-18) |
+|---|---|---|
+| Contract tests | `cd contracts && forge test` | 29 passed |
+| Backend e2e (acquisition) | `cd backend && pytest -q tests/test_acquisition.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 11 passed |
+| Backend regression | `pytest -q tests/test_migrations.py tests/test_business_flow.py tests/test_worker.py` | 19 passed |
+| Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py` | All checks passed |
+| Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
+| Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 35 passed (8 for acquisition pure helpers) |
+
+The acquisition e2e tests create isolated schemas per test and monkeypatch only the read-only RPC calls; they cover: feature flag off, template fallback drafting, approval invalidation after edits, idempotent replay, budget prepare→submit→FAILED→re-prepare→CONFIRMED→activate, claim/view dedupe and rate limiting, claim before start, settlement unique tx and duplicate 409, receipt/event mismatch → FAILED → retry → SETTLED, wrong-chain → UNKNOWN → RPC outage → recovery → SETTLED, role and cross-tenant isolation.
+
+### Run the full product locally
+
+```powershell
+Copy-Item .env.example .env      # fill SESSION_SECRET, POSTGRES_PASSWORD as described in README.md
+docker compose up --build -d     # single image: frontend build + FastAPI + worker + PostgreSQL, port 7860
+```
+
+Login `owner / owner123` → left nav **获客 Agent** → fill store profile → generate draft → save → approve → create links → open `/c/{token}` on a phone or second tab → claim → back in workspace confirm conversion → prepare budget/settlement transactions.
+
+### Enable ME Network settlement
+
+Fill `.env` (see `.env.example`) after the contract is deployed:
+
+```dotenv
+ACQUISITION_ENABLED=true
+ME_NETWORK_NAME=<network display name>
+ME_EVM_CHAIN_ID=400
+ME_EVM_RPC_URL=http://118.175.0.249:8545
+ME_PUBLIC_RPC_URL=<only if a credential-free public RPC may be given to wallets>
+ME_EXPLORER_TX_BASE_URL=https://www.explorer-testnet.me/tx
+ME_REWARD_CONTRACT_ADDRESS=<deployed CampaignRewardVault address>
+ME_NATIVE_CURRENCY_NAME=<native currency name>
+ME_NATIVE_CURRENCY_SYMBOL=<native currency symbol>
+ME_NATIVE_CURRENCY_DECIMALS=18
+ME_TX_CONFIRMATIONS=1
+```
+
+Deploy the contract (requires a funded deployer key from the ME faucet):
+
+```powershell
+cd contracts
+$env:PRIVATE_KEY="<deployer private key>"
+forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --broadcast
+```
+
+---
+
+## 4. Current status, verified facts and honest limitations
+
+**Verified on 2026-12-18** (details and commands: `docs/acquisition/evidence/me-network-facts.md`):
+
+- ME testnet EVM RPC `http://118.175.0.249:8545` is reachable: `eth_chainId = 0x190` (400), `eth_gasPrice = 0x7`.
+- `eth_sendTransaction` through the RPC crashes (`-32000 method handler crashed`) even for the pre-funded accounts returned by `eth_accounts`; therefore all transactions must be signed client-side (browser wallet) and broadcast as raw transactions — which is exactly how the product is designed.
+- `eth_sendRawTransaction` works (a freshly generated, unfunded key gets the expected `insufficient funds` error).
+- The explorer `https://www.explorer-testnet.me` is a single-page app without a public Blockscout-compatible API; verification therefore relies purely on JSON-RPC receipts/logs and the explorer is only used for deep links.
+- The faucet (`https://www.mec.me/en-US/faucet`) requires Cloudflare Turnstile plus email verification; we did **not** bypass it.
+
+**Limitations / pending (not claimed as done):**
+
+- Live testnet contract deployment, `createCampaign` and `settle` transactions have **not** been broadcast yet: they are blocked on obtaining testnet funds via the faucet (manual browser step) — or a funded testnet key. The contract itself was smoke-tested end-to-end on a local Anvil chain (deploy → createCampaign → settle → withdrawRemainder) and the backend verification pipeline is covered by the e2e tests above.
+- The development machine has no browser wallet extension, so the EIP-1193 signing path is verified by type-check/build and code review, not by a live wallet recording yet.
+- `ACQUISITION_ENABLED` defaults to `false`; the hosted demo deployment is not yet published.
+
+---
+
+## 5. Repository map (new in this feature)
+
+```
+zaozhanggui/
+├─ contracts/                              Foundry project (CampaignRewardVault + tests + Deploy.s.sol)
+├─ backend/
+│  ├─ alembic/versions/0014_acquisition_campaigns.py
+│  ├─ app/acquisition/{models,schemas,service,routes,chain,keccak}.py
+│  └─ tests/test_acquisition.py            (11 e2e tests)
+├─ frontend/
+│  ├─ src/acquisition.ts                   API client, DTOs, EIP-1193 helpers, pure helpers
+│  ├─ src/acquisition.test.mjs             (8 tests)
+│  ├─ src/pages/AcquisitionPage.tsx        merchant workspace (7 sections)
+│  ├─ src/pages/PublicCampaignPage.tsx     public /c/{token} page
+│  └─ src/acquisition.css
+└─ docs/acquisition/
+   ├─ harbor-submission.md                 this document
+   ├─ demo-script.md                       demo video shot list
+   ├─ submission-checklist.md              submission checklist & manual steps
+   └─ evidence/
+      ├─ me-network-facts.md               ME testnet facts & faucet blocker
+      └─ CampaignRewardVault.artifact.json compiled ABI/bytecode
+```

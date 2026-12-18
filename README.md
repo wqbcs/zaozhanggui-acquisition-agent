@@ -1,5 +1,7 @@
 # 灶掌柜 · 多平台餐饮到店 MVP
 
+> **Harbor Hackathon 2026 · Track 1（链上金融与交易）**：本仓库新增「获客 Agent + ME Network 测试网奖励结算」模块（默认开关关闭）。英文项目说明、ME Network 接入深度、运行与验证方式见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)；ME 测试网实测事实见 [`docs/acquisition/evidence/me-network-facts.md`](docs/acquisition/evidence/me-network-facts.md)。启用方式：在 `.env` 中设置 `ACQUISITION_ENABLED=true` 及 `ME_*` 变量（`.env.example` 已给出已实测的 chain id 400 与 RPC），部署 `contracts/` 下 `CampaignRewardVault` 后填入地址。商家工作台左侧导航进入「获客 Agent」，顾客端公开页路径为 `/c/{token}`。
+
 一个 Docker 镜像包含 React 操作页面、FastAPI、独立 Worker 与 PostgreSQL 15，统一入口为 `7860`。抖音生活服务、美团餐饮到店、淘宝闪购餐饮到店的合成 API 响应经连接器和 Worker 落入 PostgreSQL，默认融合展示，也可按平台查看。套餐成本、定价建议、草稿确认与导出目前仅支持已确认单 SKU 的抖音套餐。当前不向平台发布商品，不修改真实价格，不自动产生交易。
 
 原始需求和架构文档保持不动；实施边界以 [实施评审与接口约定](docs/灶掌柜-实施评审与接口约定-2026-11-17.md) 和 [执行计划](docs/superpowers/plans/2026-11-17-zaozhanggui-mvp.md) 为准。代码、Mock 验收、容器验收、魔搭实测与官方 Live 联调分别记录，运行了 Mock 不代表已通过官方接入。
