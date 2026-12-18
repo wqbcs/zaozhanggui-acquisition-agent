@@ -201,6 +201,7 @@ zaozhanggui/
    └─ evidence/
       ├─ me-network-facts.md               ME testnet facts, official docs notes & faucet blocker
       ├─ me-testnet-readonly-probe.json    real ME RPC read-only probe via backend chain.py (no tx sent)
+      ├─ secret-audit.md                  tracked-files + history secret scan results
       ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
       ├─ screenshots/                      real-Chrome desktop & mobile UI screenshots (local stack)
       ├─ local-stack-walkthrough.mp4       35 s silent local walkthrough recording (not the final demo)
