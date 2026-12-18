@@ -27,3 +27,5 @@ uploads/
 *.db
 *.sqlite3
 .DS_Store
+# TypeScript incremental build info
+*.tsbuildinfo
