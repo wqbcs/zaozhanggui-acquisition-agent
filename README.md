@@ -2,6 +2,8 @@
 
 > **英文项目说明 PDF（2026-12-20）**：[`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`](docs/acquisition/zaozhanggui-harbor-submission-en.pdf)（4 页，含产品说明、ME 集成、真实交易执行记录、测试结果、Demo 视频说明、本地运行步骤、仓库与 commit 记录）。文字版见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)。
 
+> **临时在线预览与公开镜像（2026-12-20 验证）**：App `https://98494fce1ce1a51e-36-142-67-170.serveousercontent.com`（首次访问点 Continue to Site，`owner / owner123`）；MetaMask 添加 ME 测试网用的公网 HTTPS RPC `https://40b9031f017cd0a9-36-142-67-170.serveousercontent.com`；视频/PDF/zip 临时镜像 `https://filebin.net/zzg-harbor-final-20261220`（有效期至 2026-12-26）。隧道无可用性 SLA，若不可用请按下文本地运行步骤；详见 `docs/acquisition/evidence/public-preview.md`。
+
 > **英文 Demo 视频（2026-12-20）**：4:06、1080p、英文旁白 + 烧录字幕的正式演示视频已归档在 [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4)，附 `.srt` 字幕与逐镜头 manifest。视频由真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作（旁白证据走查，非连续录屏）。
 
 > **Harbor Hackathon 2026 · Track 1（链上金融与交易）**：本仓库新增「获客 Agent + ME Network 测试网奖励结算」模块（默认开关关闭）。英文项目说明、ME Network 接入深度、运行与验证方式见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)；ME 测试网实测事实见 [`docs/acquisition/evidence/me-network-facts.md`](docs/acquisition/evidence/me-network-facts.md)。
