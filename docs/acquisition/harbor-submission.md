@@ -221,6 +221,7 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 
 ```
 zaozhanggui/
+├─ SUBMISSION.md                           top-level English reviewer index (5 submission items + evidence map)
 ├─ contracts/                              Foundry project (CampaignRewardVault + tests + Deploy.s.sol)
 ├─ backend/
 │  ├─ alembic/versions/0014_acquisition_campaigns.py

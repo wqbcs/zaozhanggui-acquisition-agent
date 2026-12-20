@@ -1,5 +1,7 @@
 # 灶掌柜 · 多平台餐饮到店 MVP
 
+> **英文提交索引（评审入口）**：[`SUBMISSION.md`](SUBMISSION.md)（项目说明、最终 commit/tag、运行方式、Demo 视频、ME 测试网真实交易记录、验证结果与证据目录一站式索引）。
+
 > **英文项目说明 PDF（2026-12-20）**：[`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`](docs/acquisition/zaozhanggui-harbor-submission-en.pdf)（4 页，含产品说明、ME 集成、真实交易执行记录、测试结果、Demo 视频说明、本地运行步骤、仓库与 commit 记录）。文字版见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)。
 
 > **公开材料临时镜像（Filebin，至 2026-12-26）**：`https://filebin.net/zzg-harbor-final-20261220`（Demo 视频 / 英文 PDF / 源码 zip；首次访问可能需点一次 Proceed to download）。应用未做永久公网托管，体验请按下文本地运行步骤；临时 Serveo 预览因匿名隧道 10 分钟过期已撤下，记录见 `docs/acquisition/evidence/public-preview.md`。
