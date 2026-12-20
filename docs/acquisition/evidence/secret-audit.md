@@ -41,3 +41,8 @@
 - `docs/acquisition/evidence/demo-video/` 中的 4:06 视频、SRT 与 manifest 仅使用真实产品界面截图、公开交易哈希、公开测试钱包地址和 MetaMask 公开弹窗截图；旁白不朗读、画面不展示任何私钥、助记词、密码或 `.env` 内容。
 - `docs/acquisition/zaozhanggui-harbor-submission-en.pdf` 与 `harbor-submission.md` 只含公开合约/交易信息、测试统计和本地演示步骤；示例密钥字段均为占位符，不含真实凭据。
 - 最终 `zaozhanggui-harbor-submission-20261218.zip` 由 tag `submission-20261221` 的跟踪文件通过 `git archive` 生成，不包含 `.env`、`.local-testnet/`、`wallets.json`、`mm-wallet.json`、`mm-password.txt` 或证书私钥。
+
+## 2026-12-20 仓库公开前复扫（public release re-audit）
+
+- 在将 GitHub 仓库设为 public 之前重新扫描了全部跟踪文件与提交历史：无 `.env`（仅 `.env.example` 占位）、无 `wallets.json` / `mm-wallet.json` / `mm-password.txt`、无 SSH 私钥或证书私钥、无真实客户 PII；命中的 64 位十六进制串均为公开交易哈希、事件 topic、编译产物或已知的 Anvil 本地默认测试私钥（仅用于本地 Anvil chain 400 演练，非真实资产）。
+- 仓库已设为公开（`https://github.com/wqbcs/zaozhanggui-acquisition-agent`），`main`、`feature/acquisition-agent-me` 与 tag `submission-20261221` 同步；源码 zip 由该 tag 通过 `git archive` 重新生成并作为 GitHub Release 附件分发，仅含 git 跟踪文件，不包含 `.local-testnet/`、`.local-pg/`、`node_modules/`、`.venv/` 或构建产物。
