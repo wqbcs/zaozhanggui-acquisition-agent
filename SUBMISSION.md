@@ -4,7 +4,8 @@
 **Project:** 灶掌柜 · Acquisition Agent for offline merchants (实体商家获客 AI 运营 Agent)  
 **Registered team / Captain ME ID:** use the team name and captain ME ID from the official registration form.
 
-This is the top-level English index for reviewers. The full English description is in
+This is the top-level English index for reviewers (start here; the repository landing page [`README.md`](README.md)
+gives the product and architecture overview). The full English description is in
 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md), and the
 formatted 4-page PDF is [`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`](docs/acquisition/zaozhanggui-harbor-submission-en.pdf).
 
@@ -23,10 +24,10 @@ ZaoZhangGui Acquisition Agent gives small restaurants a verifiable customer-acqu
 
 ## 2. Repository, commits and local run
 
-- **Repository:** this repo; default branch `main`; feature branch `feature/acquisition-agent-me` points at the same work.
-- **Baseline commit (before the hackathon feature):** `8a9c671`.
-- **Submission commit:** annotated tag `submission-20261221` on `main` (verify with `git show --no-patch submission-20261221`).
-- **Source archive:** `zaozhanggui-harbor-submission-20261218.zip`, generated from the tag with `git archive`; a temporary public mirror (expires 2026-12-26) is at
+- **Repository (public):** <https://github.com/wqbcs/zaozhanggui-acquisition-agent>; default branch `main`; feature branch `feature/acquisition-agent-me` points at the same work.
+- **Baseline commit (before the hackathon feature):** `8a9c671` (pre-existing multi-platform restaurant workbench).
+- **Submission commit:** annotated tag `submission-20261221` on `main` (verify with `git show --no-patch submission-20261221`); the tag, `main` and the feature branch all point at the final submission commit.
+- **Source archive:** `zaozhanggui-harbor-submission-20261218.zip`, generated from tag `submission-20261221` with `git archive` and refreshed on 2026-12-20; a temporary public mirror (expires 2026-12-26) is at
   <https://filebin.net/zzg-harbor-final-20261220>.
 - **Quick local run (no Docker):**
 
@@ -83,9 +84,11 @@ Detailed evidence: [`docs/acquisition/evidence/me-testnet-live-flow.md`](docs/ac
 | Foundry contract tests (`cd contracts && forge test`) | **29 passed**; `forge fmt --check` clean; runtime 3,228 B |
 | Backend acquisition tests | **33 passed** (14 e2e + 19 chain unit) |
 | Backend migration tests | **12 passed** (includes `0015` upgrade/downgrade) |
-| Lint (`uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py backend/tests/test_acquisition_chain.py`) | clean |
-| Frontend build / tests | `npm run build` passed; **36 tests passed** |
+| Backend full test suite (Windows) | green (DB-backed suites need `TEST_DATABASE_URL`; Linux-only deployment tests auto-skip outside Linux) |
+| Lint (`ruff check backend/app deploy --select F,E9,B`) | clean (All checks passed) |
+| Frontend build / tests | `npm run build` passed; **43 tests passed** |
 | Live ME testnet full-flow smoke (`scripts/local_anvil_full_flow_smoke.py --keep-active` against real ME RPC) | **34 / 34 checks passed** |
+| Live ME testnet RPC re-verification (2026-12-20) | chain id `0x190`, contract code 3,228 B, vault balance 4 MEC, all 5 deploy/budget/settle/MetaMask txs `status=0x1` |
 
 ## 7. Evidence map
 

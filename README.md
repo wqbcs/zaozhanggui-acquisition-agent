@@ -1,143 +1,172 @@
-# 灶掌柜 · 多平台餐饮到店 MVP
+# ZaoZhangGui (灶掌柜) · Restaurant Operations Workbench + Acquisition Agent
 
-> **英文提交索引（评审入口）**：[`SUBMISSION.md`](SUBMISSION.md)（项目说明、最终 commit/tag、运行方式、Demo 视频、ME 测试网真实交易记录、验证结果与证据目录一站式索引）。
+> **MetaEarth Hackathon 2026 · HARBOR — Track 1: On-chain Finance & Transactions**
+> Reviews start here → **[`SUBMISSION.md`](SUBMISSION.md)** (one-page English submission index: description, final commit/tag, run steps, demo video, live ME testnet records, evidence map).
+> 中文说明见 [`README.zh-CN.md`](README.zh-CN.md)。
 
-> **英文项目说明 PDF（2026-12-20）**：[`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`](docs/acquisition/zaozhanggui-harbor-submission-en.pdf)（4 页，含产品说明、ME 集成、真实交易执行记录、测试结果、Demo 视频说明、本地运行步骤、仓库与 commit 记录）。文字版见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)。
+ZaoZhangGui is a multi-platform operations workbench for small restaurants (store analytics, package costing, business review, content studio, AI customer service). For Harbor Hackathon 2026 we added the **Acquisition Agent**: a closed loop from an AI-drafted marketing campaign to **verifiable on-chain reward escrow and per-conversion settlement on Meta Earth Network**, with a backend verifier as the single source of truth.
 
-> **公开材料临时镜像（Filebin，至 2026-12-26）**：`https://filebin.net/zzg-harbor-final-20261220`（Demo 视频 / 英文 PDF / 源码 zip；首次访问可能需点一次 Proceed to download）。应用未做永久公网托管，体验请按下文本地运行步骤；临时 Serveo 预览因匿名隧道 10 分钟过期已撤下，记录见 `docs/acquisition/evidence/public-preview.md`。
+---
 
-> **英文 Demo 视频（2026-12-20）**：4:06、1080p、英文旁白 + 烧录字幕的正式演示视频已归档在 [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4)，附 `.srt` 字幕与逐镜头 manifest。视频由真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作（旁白证据走查，非连续录屏）。
+## 1. Harbor Hackathon 2026 at a glance
 
-> **Harbor Hackathon 2026 · Track 1（链上金融与交易）**：本仓库新增「获客 Agent + ME Network 测试网奖励结算」模块（默认开关关闭）。英文项目说明、ME Network 接入深度、运行与验证方式见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)；ME 测试网实测事实见 [`docs/acquisition/evidence/me-network-facts.md`](docs/acquisition/evidence/me-network-facts.md)。
->
-> **ME 测试网真实部署（2026-12-20）**：`CampaignRewardVault` 已部署在 ME Network Testnet（EVM chain id `400`）`0x67ecf7bDCa9Fc466b24fb2444696a053a568672a`（部署 tx `0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372`）。真实 `createCampaign`（5 MEC）与 `settle`（1 MEC）交易、Worker 回执/事件核验全流程 **34 / 34 PASS**，记录与真实浏览器截图见 [`docs/acquisition/evidence/me-testnet-live-flow.md`](docs/acquisition/evidence/me-testnet-live-flow.md) 与 [`docs/acquisition/evidence/screenshots-me-testnet/`](docs/acquisition/evidence/screenshots-me-testnet/README.md)。本地 Anvil 补充演练见 [`docs/acquisition/evidence/local-fullstack-anvil-flow.md`](docs/acquisition/evidence/local-fullstack-anvil-flow.md)。
->
-> **MetaMask 真机钱包签名（2026-12-20）**：已在独立 Chromium + MetaMask `13.61.1` 扩展完成连接站点、添加/切换 ME 测试网（chain id 400）、钱包弹窗确认 `createCampaign`（0.1 MEC，tx `0x90769b2f…724d21`）与 `settle`（tx `0x7b890cf7…7cecd8`）；Worker 回执/事件核验为 `CONFIRMED` / `SETTLED`，推广员余额 `+0.1 MEC`。记录与 10 张截图见 [`docs/acquisition/evidence/metamask-live-flow.md`](docs/acquisition/evidence/metamask-live-flow.md)、[`docs/acquisition/evidence/metamask-full-flow-evidence.json`](docs/acquisition/evidence/metamask-full-flow-evidence.json) 与 [`docs/acquisition/evidence/screenshots-metamask/`](docs/acquisition/evidence/screenshots-metamask/README.md)。说明：MetaMask 强制 `wallet_addEthereumChain` 使用 HTTPS RPC（HTTP 返回 `-32602`），本机演示用仓库外自签名 HTTPS 代理 `https://127.0.0.1:8548`；公网部署应提供正规 HTTPS RPC。
->
-> 启用方式：在 `.env` 中设置 `ACQUISITION_ENABLED=true` 及 `ME_*` 变量（`.env.example` 已填好已实测的 chain id 400、RPC 与合约地址）。商家工作台左侧导航进入「获客 Agent」，顾客端公开页路径为 `/c/{token}`。注意：ME Hub faucet 需要同一 20 字节账户的 Bech32 `me1...` 地址，不接受 `0x...` 输入。
+| Item | Value |
+|---|---|
+| Track | 1 — On-chain Finance & Transactions |
+| Hackathon feature | Acquisition Agent + `CampaignRewardVault` reward escrow / settlement on ME Network |
+| Baseline commit (before the feature) | `8a9c671` |
+| Submission commit | annotated tag `submission-20261221` on `main` (`git show --no-patch submission-20261221`) |
+| Network | ME Network Testnet — EVM chain id `400` (`0x190`), native currency `MEC` |
+| EVM RPC | `http://118.175.0.249:8545` |
+| `CampaignRewardVault` contract | `0x67ecf7bDCa9Fc466b24fb2444696a053a568672a` (runtime 3,228 B) |
+| Live transactions | deploy `0xf6153410…0e372`, `createCampaign` `0xc76addca…b07a`, `settle` `0x9cbeac17…1c2`, MetaMask `createCampaign` `0x90769b2f…4d21`, MetaMask `settle` `0x7b890cf7…ecd8` — all `status=0x1`, verifiable on `https://www.explorer-testnet.me/tx/<hash>` |
+| English project summary (PDF) | [`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`](docs/acquisition/zaozhanggui-harbor-submission-en.pdf) (4 pages) |
+| Full English description | [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md) |
+| Demo video | [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:06, 1080p, English narration + burned-in English subtitles, 18 shots |
+| Tests | 29 Foundry · 33 backend acquisition (14 e2e + 19 chain unit) · 12 migration · 43 frontend · live ME testnet full flow 34/34 checks |
+| Release archive | `zaozhanggui-harbor-submission-20261218.zip` (generated with `git archive` from tag `submission-20261221`) |
+| Experience path | Reproducible local run (below and `harbor-submission.md §3`); the app is not permanently hosted |
 
-一个 Docker 镜像包含 React 操作页面、FastAPI、独立 Worker 与 PostgreSQL 15，统一入口为 `7860`。抖音生活服务、美团餐饮到店、淘宝闪购餐饮到店的合成 API 响应经连接器和 Worker 落入 PostgreSQL，默认融合展示，也可按平台查看。套餐成本、定价建议、草稿确认与导出目前仅支持已确认单 SKU 的抖音套餐。当前不向平台发布商品，不修改真实价格，不自动产生交易。
+---
 
-原始需求和架构文档保持不动；实施边界以 [实施评审与接口约定](docs/灶掌柜-实施评审与接口约定-2026-11-17.md) 和 [执行计划](docs/superpowers/plans/2026-11-17-zaozhanggui-mvp.md) 为准。代码、Mock 验收、容器验收、魔搭实测与官方 Live 联调分别记录，运行了 Mock 不代表已通过官方接入。
+## 2. What the Acquisition Agent does
 
-## 2026-11-30 接手更新
+1. **Campaign draft** — the merchant fills a store profile; the configured LLM planner drafts a structured campaign (offer, audience, copy, steps, metrics, assumptions, risks), falling back to a deterministic template with explicit missing fields / assumptions / risks when no model is configured.
+2. **Human approval by content hash** — the merchant reviews and edits the draft, then approves the exact version (`expected_version` + `approved_content_hash`); any later edit revokes approval and bumps the version.
+3. **Anonymous public page `/c/{token}`** — mobile-first, no login, zero PII; one claim per campaign; referral codes attribute claims to a promoter or the merchant's own QR; the public token is never stored in plaintext.
+4. **Merchant confirms real conversions** — each claim appears in the merchant's list; confirming freezes `conversion_hash = keccak(campaign_key, conversion_id, promoter)` and the reward snapshot; rejection requires a reason.
+5. **On-chain escrow and settlement on ME Network**
+   - The merchant's browser wallet (EIP-1193 / MetaMask) calls `createCampaign(campaignId, rewardPerConversion, maxConversions, expiresAt)` with `value = rewardPerConversion × maxConversions` in native MEC.
+   - For each confirmed conversion the backend prepares `settle(campaignKey, conversionHash, promoter)` calldata; the merchant signs it; the contract pays the promoter once per `conversionHash` and emits `RewardPaid`.
+   - A background worker polls the ME EVM RPC, fetches the transaction, receipt and logs, and only marks a budget `CONFIRMED` or a settlement `SETTLED` after verifying chain id, contract address, function selector, event topics, decoded fields (campaign key, conversion hash, promoter, amount) and confirmations. Reverts and mismatches become `FAILED` with explicit error codes; missing receipts stay `UNKNOWN` and are re-verified. Superseded transaction hashes are preserved in `acquisition_tx_history` (`0015`).
+   - After a campaign closes or expires the merchant can reclaim unspent budget (`withdrawRemainder`).
+6. **Two-column dashboard** — off-chain activity metrics (views, claims, conversions, channel attribution) are shown separately from on-chain verified facts; CNY marketing budget and testnet MEC reward budget are never converted into each other.
 
-新增：套餐「快速核算」（售价 + 食材 + 包装 + 扣点 → 毛利/毛利率/保本价）、经营复盘页（趋势与平台对比图表、八个经营维度及接入状态、复盘结论）、封面工坊升级（8 个平台尺寸、12 套模板、参考图版式与配色分析、商品图本地抠图）、热点二创与发布准备（结合商品与价格生成三套脚本，热点为示例数据）、智能客服「平台接入」状态页。评估与验证记录见 [接手评估与实施计划](docs/接手评估与实施计划-2026-11-30.md)。自动发布、真实热点数据、真实客服通道与平台经营数据接口仍需平台授权，未授权处均明确标注。
+### Why ME Network, and how deep the integration goes
 
-## 本地启动
+| ME capability used | Where |
+|---|---|
+| EVM chain 400 + native MEC as the settlement asset (`CampaignRewardVault` escrow + per-conversion payout) | `contracts/src/CampaignRewardVault.sol`, `frontend/src/acquisition.ts` |
+| Browser EIP-1193 wallet: connect, add/switch ME testnet, send exact backend-prepared calldata | `frontend/src/pages/AcquisitionPage.tsx`, `frontend/src/acquisition.ts` |
+| Server-side read-only JSON-RPC client (no credentials in the browser) | `backend/app/acquisition/chain.py` |
+| Receipt + log verification as the only source of truth (chain id, selector, topics, decoded event fields, confirmations) | `backend/app/acquisition/chain.py`, `worker.reconcile_acquisition` |
+| ME explorer deep links | `ME_EXPLORER_TX_BASE_URL` |
+| Real deployed contract + real transactions (including a real MetaMask 13.61.1 extension signing flow) on ME testnet | records in [`SUBMISSION.md §5`](SUBMISSION.md) |
 
-多平台页面默认 **全部平台 + 模拟数据**，真实与模拟模式独立统计。范围、能力缺口见 [融合设计](docs/superpowers/specs/2026-11-17-multiplatform-fusion-design.md)、[基础实施计划](docs/superpowers/plans/2026-11-17-multiplatform-foundation.md) 与 [运行时实施计划](docs/superpowers/plans/2026-11-17-multiplatform-runtime.md)。美团的套餐/验券和淘宝的到店商品接口不能等同于抖音的完整支付订单接口；缺失指标返回不可用，融合值标明实际覆盖平台。
+**Honest scope note:** the hackathon build uses the EVM settlement layer of ME Network (chain 400, native MEC, EIP-1193 wallets, JSON-RPC verification). It does **not** yet integrate ME ID / DID, the `meta-earth-js-sdk`, ME Pass, Hub modules, Rollapp, or MRC-20/721 tokens — those are the natural next step for merchant identity attestation and credit credentials, and are explicitly not claimed as delivered.
 
-开发机器需要 Docker Desktop 的 Linux Engine。最终访问网页的用户只需要浏览器。
+---
 
-```powershell
-Copy-Item .env.example .env
+## 3. Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        M[Merchant workspace<br/>AcquisitionPage]
+        P[Public page /c/token<br/>anonymous, mobile-first]
+        W[EIP-1193 wallet]
+    end
+    subgraph FastAPI
+        API[/api/v1/acquisition/*/]
+        PUB[/public/campaigns/*/]
+        SVC[acquisition.service<br/>state machine, idempotency]
+        CH[acquisition.chain<br/>read-only RPC + verification]
+    end
+    WK[Background worker<br/>15s tick reconcile]
+    DB[(PostgreSQL 15)]
+    RPC[ME EVM RPC :400]
+    C[CampaignRewardVault]
+    M --> API
+    M --> W
+    P --> PUB
+    API --> SVC
+    PUB --> SVC
+    SVC --> DB
+    SVC --> CH
+    CH --> RPC --> C
+    WK --> DB
+    WK --> CH
+    W -->|eth_sendTransaction| C
 ```
 
-用编辑器打开 `.env`，填写独立的 `SESSION_SECRET`（至少 32 字符）和 `POSTGRES_PASSWORD`（至少 16 字符）。本地演示账号为 `owner / owner123` 和 `admin / admin123`；正式环境通过部署变量设置两组账号密码，不限制账号密码长度。不要把正式密码粘贴到对话、命令行参数或前端代码。保留本地 `APP_ENV=development`、`APP_PUBLIC_ORIGIN=http://localhost:7860`；生产 HTTPS 配置见下文。
+- **Contract** (`contracts/`): Solidity 0.8.24, Foundry. No admin privileges: `createCampaign` / `settle` / `closeCampaign` / `withdrawRemainder` are authorized by the campaign merchant only; per-conversion idempotency; reentrancy guard + CEI; custom errors. 29 tests (unit, fuzz/invariant, reentrancy).
+- **Backend** (`backend/app/acquisition/`): 7 tenant-scoped tables (`0014`) + tx history (`0015`), service state machines, strict DTOs, CSRF + idempotency keys, audit log, rate limits on public writes.
+- **Frontend** (`frontend/src/pages/AcquisitionPage.tsx`, `PublicCampaignPage.tsx`, `acquisition.ts`): seven-section merchant workspace, QR download, mobile-first public claim page, wrong-network guidance.
+- **Privacy**: zero PII for visitors (no name, phone, IP or full user-agent stored); anonymous cookie is HttpOnly, SameSite=Lax and path-scoped to one campaign; claim uniqueness on `(campaign_id, claim_hash)`; backend never holds merchant or promoter private keys.
+
+---
+
+## 4. Run it locally
+
+### Option A — single container (Docker Compose, port 7860)
 
 ```powershell
+Copy-Item .env.example .env   # set SESSION_SECRET (>=32 chars), POSTGRES_PASSWORD (>=16 chars)
 docker compose up --build -d
-docker compose logs -f app
+# open http://localhost:7860
 ```
 
-浏览器打开 <http://localhost:7860>，老板登录后进入经营工作台，管理员登录后进入只读运行状态页。`/health/live` 检查 Web 进程，`/health/ready` 检查数据库、迁移和 Worker 心跳；启动期间 ready 返回 503 是正常的，持续不就绪请查看日志。
+### Option B — manual stack (what the live ME testnet + MetaMask run used)
 
-首次空库依次完成目录检查、数据库初始化、加锁迁移、Owner/Admin 初始化与三平台 Mock 同步任务入队，再启动 API、Worker。初始业务数据通过 Worker、连接器及规则计算，不将预期结果直接写成报表。页面在初始同步完成前显示待处理状态。
+1. Start PostgreSQL 15 (e.g. local port `55432`), create an empty database, set `DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/zzg_demo`.
+2. Copy `.env.example` to `.env`; set `APP_ENV=development`, `APP_PUBLIC_ORIGIN=http://127.0.0.1:7891`, `SESSION_SECRET`, `ACQUISITION_ENABLED=true`, `ME_EVM_CHAIN_ID=400`, `ME_REWARD_CONTRACT_ADDRESS=0x67ecf7bDCa9Fc466b24fb2444696a053a568672a`, `ME_EVM_RPC_URL=http://118.175.0.249:8545` (all acquisition variables are pre-filled in `.env.example`).
+3. `cd frontend && npm ci && npm run build`
+4. `cd backend && alembic upgrade head`, then run `uvicorn app.main:app --host 127.0.0.1 --port 7891` and `python -m app.worker`.
+5. Open `http://127.0.0.1:7891`, log in with the local demo account `owner / owner123`, and open **获客 Agent** (Acquisition Agent) in the left navigation.
 
-### 操作案例
+Public claim pages live at `/c/{token}`. For MetaMask `wallet_addEthereumChain`, the RPC must be HTTPS: the local demo used a loopback self-signed HTTPS reverse proxy; a public deployment should provide a proper HTTPS RPC endpoint. Full manual steps and the Docker Compose variant are in [`docs/acquisition/harbor-submission.md §3`](docs/acquisition/harbor-submission.md).
 
-1. 在商家连接页选择平台，登记商家别名与账号标识。登记表示本地记录，不表示已获得平台授权。
-2. 保持 **Mock**，查看固定业务日期与模拟数据标识；需要重演时选择正常经营或空店场景。重演创建新数据源，旧任务和草稿保留在历史。
-3. 在经营日报页同步全部或单个平台，并查看各自进度和来源。抖音正常样例为支付销售 **316 元**、有效核销 **3 张 / 214 元**、成功售后 **2 单**。融合支付仍为已覆盖平台的 **316 元 / 部分覆盖**，不能理解为三个平台的完整销售总额；美团仅贡献已观察的核销券数，淘宝尚不提供这些经营指标。退款金额不在当前指标范围，不能当作 0 元。
-4. 在套餐页检查模拟老板输入：当前售价 **38 元**、食材及包装合计成本 **22 元**、目标毛利率 **45%**。建议价应为 **40 元**；编辑资料后重新计算，旧确认失效。
-5. 检查草稿、修改、确认并导出 UTF-8 Markdown。导出为内部人工上架材料，当前没有对抖音平台执行发布。
+---
 
-`DEMO_ONLY=true` 会明确阻止切入 Live。「商家连接」已提供抖音官方授权入口：授权后拉取门店、绑定单店、运行真实只读验收，再由管理员登记官方契约验收；令牌以密文保存在服务端，页面与接口都不回显。真实模式仍需要应用审核、商家授权、`DOUYIN_TRANSPORT_VERIFIED` 与两项验收同时通过，缺一项都会显示阻塞原因，不会静默改回 Mock。默认模板解释不调用模型、不消耗模型 Token。
-
-### 内容创作与智能客服
-
-“内容创作 → 一键生图”内置封面工作室，可选择平台尺寸、模板与字体，上传菜品图、背景图、参考图并下载 PNG。封面排版和参考图主色、明暗分析在浏览器本地完成。“自动成片”可上传参考 MP4 与本店真实素材，按菜品展示、人物口播或探店促销剪辑，选择原声、已获授权的参考音轨或静音，并调整镜头与字幕。它不生成新的视频画面，也不直接替换参考片中的人物或产品。
-
-商家可分别配置自己的画面分析、语音识别、剪辑规划与客服模型，密钥按门店加密保存，费用由商家所填服务商账户结算。基础剪辑不要求模型密钥。智能客服具备三平台模拟会话、人工接管与客户记忆；目前尚未读取或回复真实平台消息。功能范围、配置和升级步骤见 [封面、剪辑与智能客服集成说明](docs/merchant-creative-suite.md)，原媒体管理说明见 [内容创作使用说明](docs/media-creation.md)。
-
-### 停止与保留数据
+## 5. Verify
 
 ```powershell
-docker compose down
-docker compose up -d
+# Contracts
+cd contracts && forge test && forge fmt --check && forge build --sizes   # 29 passed, runtime 3,228 B
+
+# Backend
+cd backend && pytest -q tests/test_acquisition_chain.py                    # 19 passed (pure unit)
+pytest -q tests/test_acquisition.py                                        # 14 passed (needs TEST_DATABASE_URL)
+pytest -q tests/test_migrations.py                                         # 12 passed (needs TEST_DATABASE_URL)
+
+# Frontend
+cd frontend && npm test && npm run build                                   # 43 passed, build ok
+
+# Reproducible full-stack real-chain flow (local Anvil chain 400 or real ME testnet)
+python scripts/local_anvil_full_flow_smoke.py
 ```
 
-本地 Compose 使用两个命名卷：`zaozhanggui_workspace` 保存 `/mnt/workspace`，`zaozhanggui_postgres` 保存 `/var/lib/postgresql/15/data`。`docker compose down` 不删除命名卷，`down -v` 会删除数据。升级前须核对原数据库实际位置并备份；新增卷不会自动搬迁旧数据。魔搭的数据库保存边界见下一节。
+Evidence lives in [`docs/acquisition/evidence/`](docs/acquisition/evidence): `me-network-facts.md`, `me-testnet-live-flow.md`, `metamask-live-flow.md`, full-flow JSON records, real-browser screenshots (`screenshots-me-testnet/`, `screenshots-metamask/`), the narrated English demo video, and `secret-audit.md`.
 
-**单容器服务每次启动会为当前 Mock 连接创建新的正常样例来源**，Worker 重新同步落库；运行期间编辑立即生效，直到下一次服务启动或页面重演。旧来源的事实、编辑、草稿和任务作为历史保留，不混入当前视图。当前为 Live 的连接及真实落库数据不刷新。API/Worker 单独重启不重置数据，统一启动器只执行一次初始化；本地分进程重演可执行 `python -m app.services.bootstrap --reset-mock`。不要为重新演示删除卷。非空且损坏或主版本不符的 PGDATA 会阻止启动，不会被自动清空。
+---
 
-更改 `POSTGRES_PASSWORD` 不会修改已有数据库角色密码；必须执行显式凭据轮换，再同步配置。更新 `BOOTSTRAP_OWNER_PASSWORD` 或 `BOOTSTRAP_ADMIN_PASSWORD` 后重启，会更新对应账号的密码哈希，不会改变 Owner 门店或业务数据，也不会自动提升其他账号权限。
+## 6. Repository map
 
-## 魔搭 Docker 创空间
-
-选择 Docker 创空间，将项目上传到空间代码目录，让平台使用根 `Dockerfile` 构建。可以使用网页上传，不强制安装 Git。平台构建不需要数据库、模型 Key 或真实商家凭据；真实密钥通过空间设置里的运行时变量注入。
-
-设置 `.env.example` 对应的变量，至少包括：
-
-| 变量 | 魔搭配置 |
-| --- | --- |
-| `APP_ENV` | `production` |
-| `APP_PUBLIC_ORIGIN` | 实际应用的 HTTPS 源地址，不含路径 |
-| `SESSION_SECRET` | 新生成的独立随机值，至少 32 字符 |
-| `DATABASE_MODE` | `embedded` |
-| `PGDATA` | `/var/lib/postgresql/15/data`，容器本地目录 |
-| `POSTGRES_DB`、`POSTGRES_USER` | 应用专用小写名称，例如 `zaozhanggui` |
-| `POSTGRES_PASSWORD` | 独立密码，至少 16 字符 |
-| `BOOTSTRAP_OWNER_LOGIN`、`BOOTSTRAP_OWNER_PASSWORD` | 首次空库的老板账号及独立密码 |
-| `BOOTSTRAP_ADMIN_LOGIN`、`BOOTSTRAP_ADMIN_PASSWORD` | 平台管理员账号及独立密码 |
-| `DEMO_ONLY`、`MOCK_ENABLED` | 当前均为 `true` |
-
-embedded 模式不设置 `DATABASE_URL`，启动器会正确编码密码并生成回环地址连接串。应用监听 `0.0.0.0:7860`；PostgreSQL 只监听 `127.0.0.1:5432`；不占用平台的 `8080`，不公开数据库或 supervisor 管理端口。
-
-平台环境变量改动后需重启。生产 Cookie 使用 `SameSite=None; Secure`，前端也通过 `X-ZZG-Ctx` 传递会话以适配 iframe 的 Cookie 限制。响应 CSP 允许魔搭页面嵌入，不设置 `X-Frame-Options: DENY`。必须从实际 HTTPS 应用入口验证登录、刷新与退出。
-
-魔搭 `/mnt/workspace` 对象挂载不能满足 PostgreSQL 的权限要求；其中的 `PGDATA` 会被启动器改回本地目录。容器重建后内置数据库不能保证保留，账号会按环境变量在空库中初始化。媒体默认使用 `/mnt/workspace/zaozhanggui/media`，挂载不可写时会退到 `/app/media-local`，日志会提示重建丢失风险。正式对外运行建议使用外部持久化数据库，并分别备份数据库、媒体和加密主密钥。设置外部连接地址前必须先备份恢复原数据，配置变更不会搬迁数据。
-
-**魔搭云端尚未验收。** 上传后必须验证平台构建、实际域名登录与 CSRF、页面刷新、中文下载、任务轮询、持久卷权限与重启恢复。免费空间可能休眠，08:30 调度只在运行期间按时执行，唤醒后补跑最近一个应交付日报。平台改名、转移或删除可能影响持久卷；能重新造 Mock 样例不等于业务数据备份。
-
-完整平台依据与验收表见 [魔搭部署方案](docs/灶掌柜-魔搭部署方案-v1.0.md)。该方案中的“待实现”描述保留为设计历史，实际完成状态以执行计划与验证记录为准。
-
-## 备份、恢复与后续外置数据库
-
-纯 Mock 演示不要求独立灾备；需要保留编辑与任务历史时，可在运行容器内按需生成 `pg_dump` 归档：
-
-```powershell
-docker compose exec app /app/deploy/modelscope/db-backup.sh
+```
+zaozhanggui/
+├─ SUBMISSION.md                     English submission index (start here)
+├─ README.md                         this file (English landing page)
+├─ README.zh-CN.md                   Chinese operational manual
+├─ contracts/                        Foundry project: CampaignRewardVault + tests + Deploy.s.sol
+├─ backend/
+│  ├─ app/acquisition/               models, schemas, service, routes, chain verifier, keccak
+│  ├─ alembic/versions/0014_acquisition_campaigns.py, 0015_acquisition_tx_history.py
+│  └─ tests/test_acquisition.py, test_acquisition_chain.py, test_migrations.py
+├─ frontend/src/
+│  ├─ acquisition.ts, acquisition.css
+│  └─ pages/AcquisitionPage.tsx, PublicCampaignPage.tsx
+├─ scripts/local_anvil_full_flow_smoke.py, me_testnet_readonly_probe.py
+└─ docs/acquisition/                 English description, PDF, checklist, demo script, evidence/
 ```
 
-默认写入 `/mnt/workspace/zaozhanggui/backups/`；归档权限为 0600，不覆盖同名文件。请将需要保留的归档导出到本地或独立存储；同卷归档不能防止卷丢失。当前未实现业务部署的每日备份保留策略，不能承诺 RPO/RTO。
+The pre-existing workbench (analytics, package costing, review, content studio, customer service, Douyin OAuth) lives under the same `backend/app` and `frontend/src` trees; its operational manual is in [`README.zh-CN.md`](README.zh-CN.md).
 
-数据库归档不包含内容创作的媒体文件；保留作品时另行备份 `MEDIA_STORAGE_DIR`，并保持文件与数据库一致。
+---
 
-恢复是管理员维护操作，只允许目标 public schema 为空。先停止 API、Worker、媒体 Worker，准备独立空目标库，并将归档放入容器。恢复工具拒绝覆盖已有表，不执行 drop、truncate 或自动清库。
+## 7. Honest limitations
 
-```powershell
-docker compose exec app supervisorctl -c /app/deploy/modelscope/supervisord.conf stop api worker media-worker
-docker compose exec app /app/deploy/modelscope/db-restore.sh /mnt/workspace/zaozhanggui/backups/归档名.dump --confirm-empty-target
-```
-
-已经初始化的当前应用库不是空目标，第二条会被拒绝。灾备或数据库拆分时应在维护窗口配置独立空目标库后恢复，校验 Alembic 版本、关键表行数、金额和草稿关系，再重启业务。备份/恢复演练与云端备份导出仍需单独验收。
-
-后续把数据库拆出去时保持 PostgreSQL 15 和现有表结构，停写后备份恢复到独立库，设置 `DATABASE_MODE=external` 与 `DATABASE_URL`，按数据库要求加入 TLS 参数。external 模式不启动 PostgreSQL、不触碰 PGDATA；仅改连接地址不会自动搬迁历史数据。
-
-## 本地开发与验证
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e "backend[test]"
-.\.venv\Scripts\python.exe -m pytest backend/tests -q
-```
-
-前端依赖与构建：
-
-```powershell
-npm --prefix frontend ci
-npm --prefix frontend run build
-```
-
-后端集成测试需要独立测试库，禁止使用真实业务库或正在演示的库。模型凭据、抖音 Secret、数据库密码与真实数据不进入前端、镜像、仓库或日志。
+- All on-chain activity is on **ME Network Testnet**; MEC is a test asset, not real income, and the UI labels test data accordingly.
+- The demo video is a narrated evidence walkthrough built from real product screenshots, real testnet transaction hashes and real MetaMask confirmation popups — not a continuous live screen recording.
+- The application is not permanently hosted; the canonical experience path is the reproducible local run above. A temporary artifact mirror (video / PDF / source zip) is noted in `SUBMISSION.md`.
+- ME integration currently covers the EVM settlement layer only (see the honest scope note in §2); ME identity / distribution layers are future work.
+- Docker is not installed on the author's machine, so the single-container `docker compose` build was not executed end to end; all live verification (ME testnet, MetaMask, screenshots, 34/34 smoke) used the manual stack with PostgreSQL 15 and migrations `0014`/`0015` applied.

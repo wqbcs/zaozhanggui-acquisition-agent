@@ -6,10 +6,11 @@
 |---|---|
 | Project | 灶掌柜 · 实体商家获客 AI 运营 Agent (Acquisition Agent for offline merchants) |
 | Track | 1 · 链上金融与交易 (On-chain Finance & Transactions) |
-| Track fit | Reward escrow + per-conversion on-chain settlement, verifiable receipts, merchant-funded campaign budget |
-| Repository | `zaozhanggui/` (this repo), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
+| Track fit | Transparent, verifiable financial interaction flow: merchant-funded reward escrow on ME Network, per-conversion on-chain settlement, receipt/event-verified payouts, unused-budget recovery; the AI acquisition agent is the business layer that creates real settlement demand |
+| Repository | <https://github.com/wqbcs/zaozhanggui-acquisition-agent> (public), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
 | Baseline commit (before this feature) | `8a9c671` |
-| Head commit | Annotated tag `submission-20261221` on `main` (always points at the final submission commit; verify with `git show --no-patch submission-20261221`). A ready-to-upload source archive is produced with `git archive`. |
+| Head commit | Annotated tag `submission-20261221` on `main`, re-pointed to the final submission commit and pushed together with `main` and the feature branch; verify with `git show --no-patch submission-20261221`. A ready-to-upload source archive is produced with `git archive`. |
+| English landing page | [`README.md`](../../README.md) (English) · [`README.zh-CN.md`](../../README.zh-CN.md) (Chinese operational manual) |
 | English project summary (PDF) | [`zaozhanggui-harbor-submission-en.pdf`](zaozhanggui-harbor-submission-en.pdf) — 4-page formatted submission document (this content plus commit, test and run summary) |
 
 ---
@@ -41,6 +42,8 @@ Small restaurants already use 灶掌柜 as a multi-platform operations workbench
 | Wallet flow (connect / switch or add chain / send tx) | `frontend/src/acquisition.ts`, `AcquisitionPage.tsx` |
 | Graceful failure states & retries | `PENDING / UNKNOWN / FAILED`, error codes `ME_RPC_UNAVAILABLE`, `ME_TX_NOT_CONFIRMED`, `ME_TX_REVERTED`, `ME_TX_EVENT_MISMATCH`, `ME_CONTRACT_MISMATCH`, `ME_CHAIN_ID_MISMATCH`, `WALLET_ADDRESS_MISMATCH` |
 | Feature flag & independent rollout | `ACQUISITION_ENABLED` (default `false`): routes return 503, migration and UI load with the feature off |
+
+**Scope of ME integration (honest):** the hackathon build integrates the EVM settlement layer of ME Network — chain id `400`, native `MEC` as the escrowed reward asset, EIP-1193 wallet (MetaMask) signing of backend-prepared calldata, read-only JSON-RPC receipt/log verification, and ME explorer deep links, with real deployed-contract and real-transaction evidence on ME testnet. It does **not** yet integrate ME ID / DID, the `meta-earth-js-sdk`, ME Pass, Hub modules, a Rollapp, or MRC-20/721 assets; merchant identity attestation and on-chain credit credentials are the planned next layer and are not claimed as delivered.
 
 The contract `CampaignRewardVault` lives in `zaozhanggui/contracts/` (Foundry, Solidity 0.8.24):
 
@@ -112,7 +115,8 @@ No new services or processes: the acquisition module is a self-contained package
 | Backend migration tests | `cd backend && pytest -q tests/test_migrations.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 12 passed |
 | Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py backend/tests/test_acquisition_chain.py` | All checks passed |
 | Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
-| Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 36 passed (9 for acquisition helpers) |
+| Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 43 passed (including 9 acquisition helpers) |
+| Backend lint | `ruff check backend/app deploy --select F,E9,B` | All checks passed |
 | Full-stack real-chain dry run (local Anvil, chain id 400) | `python scripts/local_anvil_full_flow_smoke.py` against uvicorn + worker + PostgreSQL + built SPA | **34 / 34 checks passed** (see below) |
 | **Live ME testnet deployment + full flow (2026-12-20)** | Contract deployed on ME testnet chain 400; same script against the real ME RPC | **34 / 34 checks passed**; deploy tx `0xf615…e372`, budget tx `0xc76a…b07a`, settle tx `0x9cbe…b1c2` (`docs/acquisition/evidence/me-testnet-live-flow.md`) |
 
@@ -213,7 +217,7 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 **Limitations / pending (not claimed as done):**
 
 - A temporary **Filebin artifact mirror** (video/PDF/zip, expires 2026-12-26) is active; the app is **not permanently hosted**. A Serveo quick-tunnel preview was verified while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so it was withdrawn (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting and a permanent public video-platform upload remain pending; the canonical experience path is the reproducible local stack.
-- Public repository access / git remote and the final submission form are still pending; the submission zip is generated from the tagged commit.
+- The GitHub repository is public (`https://github.com/wqbcs/zaozhanggui-acquisition-agent`) and `main`, `feature/acquisition-agent-me` and tag `submission-20261221` are synced to the final submission commit. The final submission form, registered team name / Captain ME ID and a permanent video link remain manual follow-ups before 2026-12-21 15:59 UTC.
 
 ---
 
