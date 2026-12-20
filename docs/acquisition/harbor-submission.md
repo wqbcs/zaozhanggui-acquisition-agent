@@ -10,6 +10,7 @@
 | Repository | `zaozhanggui/` (this repo), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
 | Baseline commit (before this feature) | `8a9c671` |
 | Head commit | Annotated tag `submission-20261221` on `main` (always points at the final submission commit; verify with `git show --no-patch submission-20261221`). A ready-to-upload source archive is produced with `git archive`. |
+| English project summary (PDF) | [`zaozhanggui-harbor-submission-en.pdf`](zaozhanggui-harbor-submission-en.pdf) — 4-page formatted submission document (this content plus commit, test and run summary) |
 
 ---
 
@@ -103,15 +104,15 @@ No new services or processes: the acquisition module is a self-contained package
 
 ### Automated checks (all reproducible locally)
 
-| Check | Command | Result (2026-12-18) |
+| Check | Command | Result (2026-12-20) |
 |---|---|---|
 | Contract tests | `cd contracts && forge test` (+ `forge fmt --check`, `forge build --sizes`) | 29 passed; fmt clean; runtime size 3,228 B (margin 21,348 B) |
 | Backend pure unit tests (ABI selectors/topics, calldata layout, conversion hash, all receipt verdict branches, RPC transport retries/errors) | `cd backend && pytest -q tests/test_acquisition_chain.py` | 19 passed |
 | Backend e2e (acquisition) | `cd backend && pytest -q tests/test_acquisition.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 14 passed |
-| Backend regression | `pytest -q tests/test_migrations.py tests/test_business_flow.py tests/test_worker.py` | 19 passed |
+| Backend migration tests | `cd backend && pytest -q tests/test_migrations.py` (needs PostgreSQL, `TEST_DATABASE_URL`) | 12 passed |
 | Lint | `uvx ruff check backend/app/acquisition backend/tests/test_acquisition.py backend/tests/test_acquisition_chain.py` | All checks passed |
 | Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
-| Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 35 passed (8 for acquisition pure helpers) |
+| Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 36 passed (9 for acquisition helpers) |
 | Full-stack real-chain dry run (local Anvil, chain id 400) | `python scripts/local_anvil_full_flow_smoke.py` against uvicorn + worker + PostgreSQL + built SPA | **34 / 34 checks passed** (see below) |
 | **Live ME testnet deployment + full flow (2026-12-20)** | Contract deployed on ME testnet chain 400; same script against the real ME RPC | **34 / 34 checks passed**; deploy tx `0xf615…e372`, budget tx `0xc76a…b07a`, settle tx `0x9cbe…b1c2` (`docs/acquisition/evidence/me-testnet-live-flow.md`) |
 
@@ -123,12 +124,24 @@ Because the ME testnet faucet requires a manual Turnstile + email step, we addit
 
 ### Run the full product locally
 
+**Option A — single container (Docker Compose, port 7860):**
+
 ```powershell
-Copy-Item .env.example .env      # fill SESSION_SECRET, POSTGRES_PASSWORD as described in README.md
-docker compose up --build -d     # single image: frontend build + FastAPI + worker + PostgreSQL, port 7860
+Copy-Item .env.example .env      # fill SESSION_SECRET (>=32 chars), POSTGRES_PASSWORD (>=16 chars)
+docker compose up --build -d
 ```
 
-Login `owner / owner123` → left nav **获客 Agent** → fill store profile → generate draft → save → approve → create links → open `/c/{token}` on a phone or second tab → claim → back in workspace confirm conversion → prepare budget/settlement transactions.
+**Option B — manual local stack (no Docker; what we used for the live testnet + MetaMask run):**
+
+1. Start PostgreSQL 15 (local port e.g. `55432`), create an empty database, and set `DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/zzg_demo`.
+2. Fill `.env` from `.env.example` with `APP_ENV=development`, `APP_PUBLIC_ORIGIN=http://127.0.0.1:7891`, `SESSION_SECRET`, and the acquisition variables in the next section (`ACQUISITION_ENABLED=true`, `ME_EVM_CHAIN_ID=400`, `ME_REWARD_CONTRACT_ADDRESS=0x67ec…672a`, `ME_EVM_RPC_URL`, `ME_PUBLIC_RPC_URL`).
+3. Install and build the frontend: `cd frontend && npm ci && npm run build` (served by FastAPI via `STATIC_FILES_DIR`).
+4. Run migrations and start the API + worker from the backend virtualenv:
+   `alembic upgrade head` then `uvicorn app.main:app --host 127.0.0.1 --port 7891` and `python -m app.worker`.
+5. Check `GET /health/ready` returns `{"status":"ok","database":true,"migration":true,"worker":true}` and `GET /api/v1/acquisition/chain-config` shows `enabled:true, chain_id:400, contract_address:0x67ec…672a`.
+
+Login `owner / owner123` (local demo account) → left nav **获客 Agent** → fill store profile → generate draft → save → review & approve → create links → open `/c/{token}` on a phone or second tab → claim → back in workspace confirm conversion → connect MetaMask (or any EIP-1193 wallet) on ME Network Testnet → sign `createCampaign` → wait for worker `CONFIRMED` → sign `settle` → wait for worker `SETTLED`.
+Note: MetaMask rejects HTTP RPC URLs in `wallet_addEthereumChain` (`-32602`); for a local demo, expose the ME RPC over HTTPS (we used a loopback self-signed reverse proxy `https://127.0.0.1:8548` with a test Chromium profile) or provide a proper HTTPS RPC endpoint in production.
 
 ### Enable ME Network settlement
 
@@ -217,7 +230,8 @@ zaozhanggui/
 ├─ scripts/me_testnet_readonly_probe.py   read-only probe of the real ME testnet RPC via backend chain.py
 └─ docs/acquisition/
    ├─ harbor-submission.md                 this document
-   ├─ demo-script.md                       demo video shot list
+   ├─ zaozhanggui-harbor-submission-en.pdf 4-page English submission PDF
+   ├─ demo-script.md                       demo video shot list + produced-video notes
    ├─ submission-checklist.md              submission checklist & manual steps
    └─ evidence/
       ├─ me-network-facts.md               ME testnet facts, official docs notes, faucet `me1...` mapping & live deploy tx

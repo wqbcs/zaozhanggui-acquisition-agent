@@ -27,7 +27,8 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Read-only probe of real ME testnet RPC through backend `chain.py` (chain id 400, block growth, gas price, latest block, missing-tx handling, explorer URL) — no transactions sent | ✅ | `scripts/me_testnet_readonly_probe.py`, `docs/acquisition/evidence/me-testnet-readonly-probe.json` |
 | Secret audit of tracked files + full commit history (no private key / wallet file / `.env` / RPC credential / customer PII) | ✅ | `docs/acquisition/evidence/secret-audit.md` |
 | English submission description | ✅ | `zaozhanggui/docs/acquisition/harbor-submission.md` |
-| Demo script | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
+| **English project summary PDF** (4 pages; product, ME integration, live tx record, tests, video, run steps, commits) | ✅ 2026-12-20 | `zaozhanggui/docs/acquisition/zaozhanggui-harbor-submission-en.pdf` |
+| Demo script + produced video notes | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
 
 ## B. Manual steps still required (updated 2026-12-20)
 
@@ -37,7 +38,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 4. ~~**Run the full flow with a live EIP-1193 browser wallet extension**~~ ✅ Done 2026-12-20: MetaMask 13.61.1 extension in a dedicated Chromium profile connected to `http://127.0.0.1:7891`, added/switched to ME testnet chain 400 and confirmed both `createCampaign` and `settle` popups; Worker verified `CONFIRMED` / `SETTLED` (`metamask-live-flow.md`, 10 screenshots). Local demo used a loopback self-signed HTTPS RPC proxy because MetaMask rejects HTTP RPC URLs (`-32602`); all proxy/cert/wallet secrets are outside the repository. MetaMask popup evidence is also included in the formal video.
 5. ~~**Record the demo video** (3–5 min)~~ ✅ Done 2026-12-20: English narrated 4:06 video (`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`, 1080p, burned-in subtitles, SRT + manifest). **Still pending:** upload it to a public video host (YouTube/Loom/Bilibili unlisted) and put the link in the submission form.
 6. **Publish repo access** — make the repository public or grant reviewers read access; retag `submission-20261221` on the final commit and confirm `.env`, `wallets.json`, `.local-*` are not tracked. **Pending upload; tag/zip updated after this round.**
-7. **Fill the submission form** with: project name, track 1, repo link + `base_commit` `8a9c671` + `head_commit` (tag), demo video link, live demo URL (or local run instructions), brief description (reuse `harbor-submission.md §1`). **Pending.**
+7. **Fill the submission form** with: project name, track 1, repo link + `base_commit` `8a9c671` + `head_commit` (tag), demo video link, live demo URL (or local run instructions), brief description (reuse `harbor-submission.md §1`), and upload the English PDF `docs/acquisition/zaozhanggui-harbor-submission-en.pdf`; add the registered team name and Captain ME ID in the PDF/form. **Pending.**
 8. **Optional polish if time allows** — short GIF/screenshot of the real ME testnet settlement in the final reply / submission page.
 
 ## C. Scoring self-check (100)
