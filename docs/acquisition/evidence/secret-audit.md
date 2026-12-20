@@ -35,3 +35,9 @@
 - 本地自签名 HTTPS RPC 代理脚本、证书私钥（`.local-testnet/tls/key.pem`、`https_proxy.py`、`gen_cert.py`）均在仓库外，未跟踪、未打包；它们只用于回环地址演示，非生产凭据。
 - 新增 `metamask-live-flow.md`、`metamask-full-flow-evidence.json`、`screenshots-metamask/` 仅含公开链上交易哈希/回执/区块/余额、公开测试钱包地址、演示活动与公开页 URL、MetaMask 弹窗与界面截图；无用户真实 PII、无私钥/助记词/邮箱验证码。
 - 复扫确认 `zaozhanggui` 仓库内未出现 MetaMask 助记词/密码字样或自签名证书私钥；提交压缩包仅基于 git 跟踪文件生成，不包含 `.local-testnet/`。
+
+## 2026-12-20 正式 Demo 视频与英文 PDF 增量审计
+
+- `docs/acquisition/evidence/demo-video/` 中的 4:06 视频、SRT 与 manifest 仅使用真实产品界面截图、公开交易哈希、公开测试钱包地址和 MetaMask 公开弹窗截图；旁白不朗读、画面不展示任何私钥、助记词、密码或 `.env` 内容。
+- `docs/acquisition/zaozhanggui-harbor-submission-en.pdf` 与 `harbor-submission.md` 只含公开合约/交易信息、测试统计和本地演示步骤；示例密钥字段均为占位符，不含真实凭据。
+- 最终 `zaozhanggui-harbor-submission-20261218.zip` 由 tag `submission-20261221` 的跟踪文件通过 `git archive` 生成，不包含 `.env`、`.local-testnet/`、`wallets.json`、`mm-wallet.json`、`mm-password.txt` 或证书私钥。
