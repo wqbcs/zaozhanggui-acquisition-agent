@@ -122,14 +122,14 @@ The acquisition e2e tests create isolated schemas per test and monkeypatch only 
 
 Because the ME testnet faucet requires a manual Turnstile + email step, we additionally ran the **entire product stack for real** on a local Anvil EVM chain configured with `--chain-id 400` and the real `CampaignRewardVault` bytecode: uvicorn serving the built SPA + API, the worker on its 15 s reconcile loop, PostgreSQL migrated to `0015_acquisition_tx_history`, and `cast send` signing the exact `to/data/value` returned by the backend `chain/prepare` and `settlement/prepare` endpoints. The smoke script verified 34 checks end to end: store profile → template draft → create/approve/edit-revoke/re-approve → links → `createCampaign` broadcast → worker receipt + `CampaignCreated` verification → `CONFIRMED` → campaign activation → anonymous public page view/claim (with dedupe) → merchant confirms conversion → `settle` broadcast → worker receipt + `RewardPaid` verification → `SETTLED`, promoter balance `+1 MEC`, `conversionUsed(hash) == true`, duplicate settlement rejected with 409, two-column summary correct, campaign end, admin diagnostics. The merchant workspace and the anonymous `/c/{token}` page were also loaded in a real browser and their rendered states verified. Desktop screenshots, mobile screenshots (390×844) of the public page before and after claiming, a section-by-section set are stored in `docs/acquisition/evidence/screenshots/`, and a 35-second silent screen recording of the same local walkthrough is in `docs/acquisition/evidence/local-stack-walkthrough.mp4` (captured with headless Google Chrome against the same local stack — clearly labelled as local, not ME testnet, and not a substitute for the narrated wallet demo). This is clearly labelled as a **local chain** dry run, not as a ME testnet transaction.
 
-### Experience the demo online (temporary preview)
+### Public artifact mirror (temporary)
 
-A temporary public HTTPS preview was verified on 2026-12-20:
+A Filebin mirror of the submission artifacts is available until **2026-12-26**:
 
-- **App**: `https://98494fce1ce1a51e-36-142-67-170.serveousercontent.com` — on first visit click **Continue to Site** (Serveo free-tunnel warning), then log in with `owner / owner123` and open **获客 Agent**.
-- **Public HTTPS wallet RPC** (for adding ME Network Testnet chain 400 in MetaMask): `https://40b9031f017cd0a9-36-142-67-170.serveousercontent.com`; `GET /api/v1/acquisition/chain-config` advertises it as `public_rpc_url`.
-- **Public artifact mirror** (Filebin, expires 2026-12-26): `https://filebin.net/zzg-harbor-final-20261220` — demo video, English PDF and source zip. Video page asks one click **Proceed to download**.
-- Verification details and caveats: `docs/acquisition/evidence/public-preview.md`. The tunnel runs from the demo host with no uptime SLA; if it is unavailable, use the local instructions below.
+- **Bin**: `https://filebin.net/zzg-harbor-final-20261220` — demo video (4:06 MP4), this project summary PDF, and the tagged source zip. Filebin may show a one-time **Proceed to download** warning in a browser; click it once.
+- **Direct video link**: `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4`.
+
+The app itself is **not permanently hosted**. A brief Serveo quick-tunnel preview was verified on 2026-12-20 (public `/health/ready`, chain-config, headless Chrome login/workspace, mobile public page, and browser `eth_chainId` = `0x190` through a public HTTPS RPC bridge), but Serveo's anonymous tunnels expire after 10 minutes, so those URLs were removed; notes are in `docs/acquisition/evidence/public-preview.md`. Use the reproducible local instructions below to experience the full product.
 
 ### Run the full product locally
 
@@ -212,7 +212,7 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 
 **Limitations / pending (not claimed as done):**
 
-- A **temporary** public HTTPS preview (Serveo quick tunnel) and a temporary Filebin mirror (video/PDF/zip, expires 2026-12-26) are active and were verified on 2026-12-20 (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting and a permanent public video-platform upload are still pending; the canonical experience path remains the reproducible local stack.
+- A temporary **Filebin artifact mirror** (video/PDF/zip, expires 2026-12-26) is active; the app is **not permanently hosted**. A Serveo quick-tunnel preview was verified while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so it was withdrawn (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting and a permanent public video-platform upload remain pending; the canonical experience path is the reproducible local stack.
 - Public repository access / git remote and the final submission form are still pending; the submission zip is generated from the tagged commit.
 
 ---
@@ -244,7 +244,7 @@ zaozhanggui/
    ├─ submission-checklist.md              submission checklist & manual steps
    └─ evidence/
       ├─ me-network-facts.md               ME testnet facts, official docs notes, faucet `me1...` mapping & live deploy tx
-      ├─ public-preview.md                 temporary public HTTPS preview + Filebin mirror (verified 2026-12-20)
+      ├─ public-preview.md               Filebin artifact mirror + expired quick-tunnel preview notes (2026-12-20)
       ├─ me-testnet-readonly-probe.json    real ME RPC read-only probe via backend chain.py (no tx sent)
       ├─ secret-audit.md                  tracked-files + history secret scan results
       ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
