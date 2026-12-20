@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../api';
 import type { Session } from '../types';
 import { Icon } from '../components/Icon';
+import { BrandMark, LoginHero } from '../components/Art';
 import { ErrorBox } from '../components/UI';
 import { ThemePicker } from '../components/ThemePicker';
 import type { ThemePreference } from '../theme';
@@ -20,9 +21,9 @@ export function LoginPage({ onLogin, themePreference, onThemeChange }: { onLogin
   }
   return <div className="login-layout">
     <section className="login-story">
-      <a className="brand" href="#"><span className="brand-mark"><Icon name="home" size={26} /></span><span>{BRAND.name}<small>{BRAND.tagline}</small></span></a>
+      <a className="brand" href="#"><BrandMark /><span>{BRAND.name}<small>{BRAND.tagline}</small></span></a>
       <div className="login-copy"><span className="eyebrow">餐饮到店经营工作台</span><h1>餐饮到店，<br />经营心里有数。</h1><p>汇总销售、退款与投放数据，<br />算清套餐成本，安排下一步经营。</p><div className="login-features"><span><Icon name="chart" />查看多平台经营</span><span><Icon name="package" />核算套餐收益</span><span><Icon name="receipt" />导入经营报表</span></div></div>
-      <div className="login-art" aria-hidden="true"><span className="art-circle art-circle-one" /><span className="art-circle art-circle-two" /><Icon name="chart" size={180} /><div className="art-caption">每个平台，一本经营账。</div></div>
+      <LoginHero />
       <p className="login-footer">餐饮到店经营工作台 · 多平台经营数据汇总</p>
     </section>
     <main className="login-main">

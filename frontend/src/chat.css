@@ -10,3 +10,7 @@
 .chat-task-row,.chat-card-footer{border-color:var(--border)}
 .chat-toolbar select,.model-config-fields input,.model-config-fields select{background:var(--surface);border-color:var(--border);color:var(--ink)}
 .chat-composer:focus-within,.model-config-fields input:focus,.model-config-fields select:focus{border-color:var(--orange);box-shadow:0 0 0 3px var(--green-soft)}
+
+/* —— 经营助手吉祥物 —— */
+img.chat-welcome-mark{display:block;width:96px;height:96px;border-radius:0;background:transparent;object-fit:contain;margin-bottom:14px}
+.chat-message-avatar{overflow:hidden;background:#fbf3e4}

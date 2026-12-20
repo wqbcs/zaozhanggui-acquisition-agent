@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { acqApi, errorCodeOf, friendlyError, type AcqPublicView } from '../acquisition';
+import { CampaignHero } from '../components/Art';
 
 function formatWindow(starts: string, expires: string): string {
   const format = (value: string) => {
@@ -73,6 +74,7 @@ export function PublicCampaignPage({ token, refCode }: { token: string; refCode:
 
   return <div className="acq-public">
     <main className="acq-public-card">
+      <CampaignHero />
       <div className="acq-public-badges"><span className="acq-chip acq-chip-demo">演示优惠 · 测试数据</span>{campaign.store.name && <span className="acq-chip">{campaign.store.name}{campaign.store.region ? ` · ${campaign.store.region}` : ''}</span>}</div>
       <h1>{campaign.title}</h1>
       {campaign.store.industry && <p className="acq-public-store">{campaign.store.industry}{campaign.goal ? ` · ${campaign.goal}` : ''}</p>}

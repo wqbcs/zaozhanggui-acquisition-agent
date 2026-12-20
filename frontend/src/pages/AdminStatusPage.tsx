@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { AdminRuntimeStatus, Session } from '../types';
 import { Icon } from '../components/Icon';
+import { BrandMark } from '../components/Art';
 import { ErrorBox, Loading } from '../components/UI';
 import { ModelConfigPanel } from './ModelConfigPanel';
 import { MediaModelConfigPanel } from './MediaModelConfigPanel';
@@ -39,7 +40,7 @@ export function AdminStatusPage({ session, logoutBusy, onLogout, themePreference
   return <div className="admin-shell">
     <header className="admin-topbar">
       <a href="#" className="brand" onClick={event => event.preventDefault()}>
-        <span className="brand-mark"><Icon name="home" size={26} /></span>
+        <BrandMark />
         <span>{BRAND.name}<small>运行状态与模型设置</small></span>
       </a>
       <div className="admin-account">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, errorMessage, setAuthToken, setCsrfToken } from './api';
 import type { Connection, DataMode, Draft, Notice, Page, Platform, PlatformFilter, Product, Report, Session, Task } from './types';
 import { Icon, type IconName } from './components/Icon';
+import { BrandMark, LedgerBadge, StorefrontArt } from './components/Art';
 import { Badge, Drawer, EmptyState, ErrorBox, Loading } from './components/UI';
 import { TaskDrawer, useTaskMonitor } from './components/TaskDrawer';
 import { LoginPage } from './pages/LoginPage';
@@ -86,17 +87,17 @@ function MerchantApp() {
   function startTask(value: Task, execute: () => Promise<Task>, resultPage: Page) { taskAction.current = { execute, page: resultPage }; setTask(value); setTaskOpen(true); }
   async function retryTask() { if (!taskAction.current) return; setDataError(''); try { const next = await taskAction.current.execute(); setTask(next); setTaskOpen(true); } catch (reason) { setDataError(errorMessage(reason)); setTaskOpen(false); } }
   async function logout() { setLogoutBusy(true); try { await api.logout(); } catch (reason) { setDataError(errorMessage(reason)); } finally { setAuthToken(''); sessionGeneration.current += 1; setCsrfToken(''); setSession(null); setLoaded(false); setTask(null); setConnections([]); setReport(null); setProducts([]); setDrafts([]); setNotices([]); setTaskOpen(false); setNoticeOpen(false); setPage('overview'); setLogoutBusy(false); } }
-  if (restoring) return <div className="app-loading"><span className="brand-mark"><Icon name="home" size={27} /></span><Loading text="正在准备你的经营工作台…" /></div>;
+  if (restoring) return <div className="app-loading"><BrandMark /><Loading text="正在准备你的经营工作台…" /></div>;
   if (!session) return <><LoginPage onLogin={acceptSession} themePreference={themePreference} onThemeChange={changeTheme} />{restoreError && <div className="restore-error"><ErrorBox message={restoreError} onRetry={() => void restore()} /></div>}</>;
   if (session.role === 'ADMIN') return <AdminStatusPage session={session} logoutBusy={logoutBusy} onLogout={() => void logout()} themePreference={themePreference} onThemeChange={changeTheme} />;
   const activeNav = navigation.find(item => item.page === page)!;
   return <div className="app-shell">
     <aside className="sidebar">
-      <a href="#" className="brand" onClick={event => { event.preventDefault(); setPage('overview'); }}><span className="brand-mark"><Icon name="home" size={26} /></span><span>{BRAND.name}<small>{BRAND.tagline}</small></span></a>
-      <div className="sidebar-store"><span className="store-avatar"><Icon name="home" size={21} /></span><div><strong>{session.store.name}</strong><span>{BRAND.descriptor}</span></div></div>
+      <a href="#" className="brand" onClick={event => { event.preventDefault(); setPage('overview'); }}><BrandMark /><span>{BRAND.name}<small>{BRAND.tagline}</small></span></a>
+      <div className="sidebar-store"><span className="store-avatar"><StorefrontArt className="storefront-art" /></span><div><strong>{session.store.name}</strong><span>{BRAND.descriptor}</span></div></div>
       <div className="nav-label">我的经营</div>
       <nav className="desktop-nav" aria-label="主导航">{navigation.map(item => <button className={page === item.page ? 'active' : ''} onClick={() => setPage(item.page)} key={item.page}><Icon name={item.icon} size={21} /><span>{item.label}<small>{item.description}</small></span>{page === item.page && <span className="nav-active-dot" />}</button>)}</nav>
-      <div className="sidebar-tip"><span className="tip-art"><Icon name="chart" size={23} /></span><strong>每个平台，一本经营账</strong><p>看销售与退款，<br />看投放与费用，<br />看清每一步收益。</p><span className="tip-line" /></div>
+      <div className="sidebar-tip"><span className="tip-art"><LedgerBadge /></span><strong>每个平台，一本经营账</strong><p>看销售与退款，<br />看投放与费用，<br />看清每一步收益。</p><span className="tip-line" /></div>
       <div className="sidebar-bottom"><div className="user-avatar">{session.user.display_name.slice(0, 1)}</div><div><strong>{session.user.display_name}</strong><span>门店经营者</span></div><button className="icon-button" aria-label="退出登录" onClick={() => void logout()} disabled={logoutBusy}><Icon name="logout" size={18} /></button></div>
     </aside>
     <div className="workspace">

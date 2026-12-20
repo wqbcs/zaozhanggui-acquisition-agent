@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Icon } from './Icon';
+import { templateArtSrc } from './Art';
 import type { MediaCopy, MediaWork } from '../media';
 import { canvasTextInset, fitSingleLine, layoutCoverFrame, layoutCoverText, planCoverDecor, type CoverBand, type CoverDecorPlan, type CoverFrameLayout } from '../lib/coverText';
 import { analyzeReference, type ReferenceBlueprint } from '../lib/coverAnalysis';
@@ -382,7 +383,7 @@ export function CoverStudio({ copy, onCopyChange, onGenerated }: { copy: MediaCo
   return <div className="cover-studio">
     <div className="cover-studio-intro"><div><span className="eyebrow">本地封面工作室</span><h2>做一张更像你店的封面</h2><p>8 种平台尺寸、12 套餐饮模板；上传参考图会分析文字热区与主体位置，上传菜品图可本地自动抠图。</p></div><span className="cover-local-badge"><Icon name="shield" size={15} />本地处理</span></div>
     <div className="cover-platforms" role="radiogroup" aria-label="发布平台">{platforms.map(item => <button type="button" key={item.id} className={platform === item.id ? 'active' : ''} onClick={() => setPlatform(item.id)}><strong>{item.label}</strong><span>{item.size}</span><small>{item.usage}</small></button>)}</div>
-    <div className="cover-template-row"><div className="cover-section-label"><strong>视觉模板</strong><span>{templates.length} 套餐饮构图</span></div><div className="cover-template-grid">{templates.map(item => <button type="button" key={item.id} className={`cover-template cover-template-${item.id} ${template === item.id ? 'active' : ''}`} onClick={() => setTemplate(item.id)}><span style={{ background: `linear-gradient(135deg, ${item.colors.main}, ${item.colors.accent})` }} /><strong>{item.name}</strong><small>{item.note}</small></button>)}</div></div>
+    <div className="cover-template-row"><div className="cover-section-label"><strong>视觉模板</strong><span>{templates.length} 套餐饮构图</span></div><div className="cover-template-grid">{templates.map(item => <button type="button" key={item.id} className={`cover-template cover-template-${item.id} ${template === item.id ? 'active' : ''}`} onClick={() => setTemplate(item.id)}><img className="cover-template-thumb" src={templateArtSrc(item.id)} alt="" loading="lazy" draggable={false} /><strong>{item.name}</strong><small>{item.note}</small></button>)}</div></div>
     <div className="cover-analysis">
       <div className="cover-analysis-upload">
         <label><span>参考封面图</span><small>{referenceInfo}</small><span className="cover-upload"><Icon name="spark" size={16} />上传并分析版式<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void analyzeReferenceFile(event)} /></span></label>

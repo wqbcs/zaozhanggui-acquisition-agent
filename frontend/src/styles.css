@@ -150,3 +150,31 @@ body,.app-shell,.workspace,.main-content,.admin-shell,.login-layout,.login-main{
 @media(max-height:1000px){.sidebar{padding-top:22px;padding-bottom:14px}.sidebar .brand{margin-bottom:20px}.sidebar-store{margin-bottom:18px;padding-top:11px;padding-bottom:11px}.desktop-nav{gap:4px}.desktop-nav button{padding-top:9px;padding-bottom:9px}.desktop-nav small{margin-top:3px}.sidebar-tip{margin:24px 10px 20px}.sidebar-tip p{line-height:1.9;margin-top:6px}.tip-art{margin-bottom:10px}.tip-line{margin-top:12px}.sidebar-bottom{padding-top:14px}}
 @media(max-height:820px){.sidebar-tip{display:none}.sidebar{padding-top:16px;padding-bottom:12px}.sidebar .brand{margin-bottom:14px}.sidebar-store{margin-bottom:12px}.desktop-nav button{padding-top:8px;padding-bottom:8px}.sidebar-bottom{padding-top:10px}}
 @media(max-height:600px){.sidebar .brand small{display:none}.sidebar .brand{margin-bottom:10px}.sidebar-store{padding:8px 9px;margin-bottom:10px}.nav-label{margin-bottom:6px}.sidebar-bottom{padding-top:8px}}
+
+/* —— 品牌与场景插画（孔版印刷三色插画系统） —— */
+img.brand-mark{display:block;width:44px;height:44px;border-radius:0;background:none;color:inherit;transform:none;object-fit:contain;flex-shrink:0}
+.sidebar img.brand-mark{width:34px;height:34px}
+.login-story img.brand-mark{width:40px;height:40px}
+.app-loading img.brand-mark{width:66px;height:66px;margin-bottom:8px}
+.sidebar-store .store-avatar{overflow:hidden;background:#f7f2e4}
+.storefront-art{display:block;width:100%;height:100%;object-fit:contain}
+.scene-icon{overflow:hidden}
+.scene-art{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.tip-art{padding:0;overflow:hidden;border:1px solid var(--border);background:#fbf7ea}
+.ledger-badge{display:block;width:100%;height:100%;object-fit:cover}
+.login-art{flex-direction:column;gap:0}
+img.login-art-image{display:block;width:min(100%,500px);height:auto;max-height:min(40vh,380px);object-fit:contain;filter:drop-shadow(0 18px 26px rgba(37,76,61,.14))}
+.login-art .art-caption{position:static;margin-top:4px}
+/* —— 套餐菜品插画 —— */
+img.product-illustration{display:block;width:66px;height:66px;padding:0;object-fit:cover;border-radius:14px;border:1px solid var(--border);background:#f6f0e2;box-shadow:0 6px 14px rgba(38,56,33,.10)}
+/* —— 空状态插画 —— */
+.empty-state{padding:40px 22px}
+.empty-art{display:block;width:min(210px,62%);height:auto;margin:0 auto 14px;filter:drop-shadow(0 10px 16px rgba(37,76,61,.10))}
+/* —— 封面模板缩略图 —— */
+img.cover-template-thumb{grid-row:span 2;display:block;width:38px;height:48px;border-radius:6px;object-fit:cover;box-shadow:0 3px 8px rgba(30,43,32,.16)}
+/* —— 助手吉祥物 —— */
+img.chat-avatar-art{display:block;width:100%;height:100%;object-fit:contain;transform:scale(1.18)}
+@media(max-width:1150px){img.login-art-image{width:min(100%,420px)}}
+@media(max-width:900px){img.product-illustration{width:58px;height:58px}}
+@media(max-width:700px){img.login-art-image{width:100%;max-height:none}.login-art .art-caption{display:none}}
+@media(max-width:430px){img.cover-template-thumb{width:34px;height:43px}}

@@ -1,9 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { EmptyArt } from './Art';
 
 export function Badge({ children, tone = 'green' }: { children: ReactNode; tone?: 'green' | 'orange' | 'neutral' | 'red' }) { return <span className={`badge badge-${tone}`}><span className="badge-dot" />{children}</span>; }
 export function ErrorBox({ message, onRetry }: { message?: string | null; onRetry?: () => void }) { return message ? <div className="error-box" role="alert"><Icon name="help" /><div>{message}{onRetry && <button className="text-button" onClick={onRetry}>重新加载</button>}</div></div> : null; }
-export function EmptyState({ icon = 'receipt', title, children, action }: { icon?: IconName; title: string; children: ReactNode; action?: ReactNode }) { return <div className="empty-state"><span className="empty-icon"><Icon name={icon} size={30} /></span><h3>{title}</h3><p>{children}</p>{action}</div>; }
+export function EmptyState({ icon = 'receipt', title, children, action }: { icon?: IconName; title: string; children: ReactNode; action?: ReactNode }) { return <div className="empty-state"><EmptyArt icon={icon} /><h3>{title}</h3><p>{children}</p>{action}</div>; }
 export function Loading({ text = '正在读取本店数据…' }: { text?: string }) { return <div className="loading" role="status"><span className="spinner" />{text}</div>; }
 export function Drawer({ title, eyebrow, children, onClose, wide = false }: { title: string; eyebrow?: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
