@@ -1,6 +1,6 @@
 {
   "title": "灶掌柜 Acquisition Agent — Harbor Hackathon 2026 Track 1 demo",
-  "total_seconds": 246.11,
+  "total_seconds": 246.2,
   "resolution": "1920x1080",
   "fps": 30,
   "voice": "en-US-GuyNeural (edge-tts)",
@@ -130,23 +130,23 @@
     {
       "id": "16-architecture",
       "start": 204.054,
-      "end": 220.736,
-      "audio": 16.032,
-      "text": "Under the hood, this is one additive module inside the existing FastAPI app: two migrations, a small Foundry contract with twenty-nine tests, thirty-three backend tests, twelve migration tests, and thirty-six frontend tests. The live ME testnet flow passed all thirty-four checks.",
+      "end": 220.832,
+      "audio": 16.128,
+      "text": "Under the hood, this is one additive module inside the existing FastAPI app: two migrations, a small Foundry contract with twenty-nine tests, thirty-three backend tests, twelve migration tests, and forty-three frontend tests. The live ME testnet flow passed all thirty-four checks.",
       "source": "architecture"
     },
     {
       "id": "17-reliability",
-      "start": 220.736,
-      "end": 232.81,
+      "start": 220.832,
+      "end": 232.906,
       "audio": 11.424,
       "text": "If the RPC drops or a receipt is missing, state moves to UNKNOWN or PENDING and the worker reconciles every fifteen seconds. A revert or mismatched event becomes FAILED with an explicit error code.",
       "source": "reliability"
     },
     {
       "id": "18-closing",
-      "start": 232.81,
-      "end": 246.108,
+      "start": 232.906,
+      "end": 246.204,
       "audio": 12.648,
       "text": "That is 灶掌柜: human approval, verifiable payouts, zero personal data, and no private keys on the server. A practical bridge between restaurant operations and on-chain settlement. Thank you.",
       "source": "closing"

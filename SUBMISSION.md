@@ -2,7 +2,7 @@
 
 **Track 1 — On-chain Finance & Transactions**  
 **Project:** 灶掌柜 · Acquisition Agent for offline merchants (实体商家获客 AI 运营 Agent)  
-**Registered team / Captain ME ID:** use the team name and captain ME ID from the official registration form.
+**Team / Captain ME ID:** [registered team name] · [captain ME ID from the official registration form] (fill before upload; the PDF cover row and this line carry the same values).
 
 This is the top-level English index for reviewers (start here; the repository landing page [`README.md`](README.md)
 gives the product and architecture overview). The full English description is in
@@ -46,7 +46,7 @@ Open <http://127.0.0.1:7891>, log in with the local demo account `owner / owner1
 
 ## 3. Demo video
 
-- **File:** [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:06, 1920×1080, 30 fps, H.264/AAC, English TTS narration + burned-in English subtitles, 18 shots.
+- **File:** [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:06 (246.2 s), 1920×1080, 30 fps, H.264/AAC, English TTS narration + burned-in English subtitles, 18 shots. It shows the main features and how to use the product step by step (draft → approve → share → public claim → merchant confirm → wallet signature → verified settlement).
 - **Permanent link:** attached to GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221) (download `zaozhanggui-harbor-demo-20261220.mp4` from the Assets list).
 - **Temporary mirror (expires 2026-12-26):** <https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4> (Filebin asks one click *Proceed to download*).
 - **Companion files:** `.srt` subtitles and `.manifest.json` shot list in the same directory.
@@ -105,5 +105,5 @@ Detailed evidence: [`docs/acquisition/evidence/me-testnet-live-flow.md`](docs/ac
 
 - All on-chain transactions are on **ME Network Testnet**; MEC is a test asset, not real income, and the UI labels test data accordingly.
 - MetaMask requires an HTTPS RPC URL for `wallet_addEthereumChain`; the local demo used a loopback self-signed HTTPS proxy. Production should provide a proper public HTTPS RPC endpoint.
-- The app is not permanently hosted; the public artifact mirror and any quick-tunnel preview are temporary. Permanent hosting, public repository access and the final submission form remain manual follow-ups.
+- The app is not permanently hosted; the public artifact mirror and any quick-tunnel preview are temporary. The repository is public, so no reviewer access grant is needed; the final submission form, the registered team name / captain ME ID in the PDF and optional permanent app hosting remain manual follow-ups.
 - The demo video is a narrated evidence walkthrough, not continuous screen capture.

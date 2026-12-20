@@ -213,13 +213,13 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 
 **Narrated English demo video produced on 2026-12-20** (`docs/acquisition/evidence/demo-video/`):
 
-- `zaozhanggui-harbor-demo-20261220.mp4` — 1920×1080, 30 fps, H.264/AAC, 246.1 s (4:06), 18 shots, English narration (`en-US-GuyNeural`) with burned-in English subtitles; companion `.srt` and `.manifest.json` (shot timings, narration, sources).
+- `zaozhanggui-harbor-demo-20261220.mp4` — 1920×1080, 30 fps, H.264/AAC, 246.2 s (4:06), 18 shots, English narration (`en-US-GuyNeural`) with burned-in English subtitles; companion `.srt` and `.manifest.json` (shot timings, narration, sources).
 - Built from real product screenshots, live ME testnet transaction hashes and real MetaMask confirmation popups; it is a narrated evidence walkthrough, **not** a continuous screen recording. It avoids showing any private key, seed phrase or password.
 
 **Limitations / pending (not claimed as done):**
 
 - A temporary **Filebin artifact mirror** (video/PDF/zip, expires 2026-12-26) is an extra convenience copy; permanent downloads of the source zip, English PDF and demo video are attached to the public GitHub Release `submission-20261221`. The app is **not permanently hosted**. A Serveo quick-tunnel preview was verified while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so it was withdrawn (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting remains pending; the canonical experience path is the reproducible local stack.
-- The GitHub repository is public (`https://github.com/wqbcs/zaozhanggui-acquisition-agent`) and `main`, `feature/acquisition-agent-me` and tag `submission-20261221` are synced to the final submission commit. The final submission form, registered team name / Captain ME ID and a permanent video link remain manual follow-ups before 2026-12-21 15:59 UTC.
+- The GitHub repository is public (`https://github.com/wqbcs/zaozhanggui-acquisition-agent`) and `main`, `feature/acquisition-agent-me` and tag `submission-20261221` are synced to the final submission commit; no reviewer access grant is needed. The English PDF and this description use placeholder team fields until the registered team name / Captain ME ID are inserted; the final submission form and those two registration fields remain manual follow-ups before 2026-12-21 15:59 UTC. Permanent video and artifact downloads are attached to GitHub Release `submission-20261221`.
 
 ---
 
