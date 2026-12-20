@@ -126,11 +126,13 @@ The acquisition e2e tests create isolated schemas per test and monkeypatch only 
 
 Because the ME testnet faucet requires a manual Turnstile + email step, we additionally ran the **entire product stack for real** on a local Anvil EVM chain configured with `--chain-id 400` and the real `CampaignRewardVault` bytecode: uvicorn serving the built SPA + API, the worker on its 15 s reconcile loop, PostgreSQL migrated to `0015_acquisition_tx_history`, and `cast send` signing the exact `to/data/value` returned by the backend `chain/prepare` and `settlement/prepare` endpoints. The smoke script verified 34 checks end to end: store profile → template draft → create/approve/edit-revoke/re-approve → links → `createCampaign` broadcast → worker receipt + `CampaignCreated` verification → `CONFIRMED` → campaign activation → anonymous public page view/claim (with dedupe) → merchant confirms conversion → `settle` broadcast → worker receipt + `RewardPaid` verification → `SETTLED`, promoter balance `+1 MEC`, `conversionUsed(hash) == true`, duplicate settlement rejected with 409, two-column summary correct, campaign end, admin diagnostics. The merchant workspace and the anonymous `/c/{token}` page were also loaded in a real browser and their rendered states verified. Desktop screenshots, mobile screenshots (390×844) of the public page before and after claiming, a section-by-section set are stored in `docs/acquisition/evidence/screenshots/`, and a 35-second silent screen recording of the same local walkthrough is in `docs/acquisition/evidence/local-stack-walkthrough.mp4` (captured with headless Google Chrome against the same local stack — clearly labelled as local, not ME testnet, and not a substitute for the narrated wallet demo). This is clearly labelled as a **local chain** dry run, not as a ME testnet transaction.
 
-### Public artifact mirror (temporary)
+### Artifact downloads (GitHub Release + temporary mirror)
 
-A Filebin mirror of the submission artifacts is available until **2026-12-26**:
+Permanent downloads are attached to GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221) on the public repository: `zaozhanggui-harbor-submission-20261218.zip` (generated with `git archive` from the tag), `zaozhanggui-harbor-submission-en.pdf` and `zaozhanggui-harbor-demo-20261220.mp4`.
 
-- **Bin**: `https://filebin.net/zzg-harbor-final-20261220` — demo video (4:06 MP4), this project summary PDF, and the tagged source zip. Filebin may show a one-time **Proceed to download** warning in a browser; click it once.
+A temporary Filebin mirror (until **2026-12-26**, convenience copy only — the repository and its Release are canonical and may be newer) is also available:
+
+- **Bin**: `https://filebin.net/zzg-harbor-final-20261220` — demo video (4:06 MP4), project summary PDF, and a source zip. Filebin may show a one-time **Proceed to download** warning in a browser; click it once.
 - **Direct video link**: `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4`.
 
 The app itself is **not permanently hosted**. A brief Serveo quick-tunnel preview was verified on 2026-12-20 (public `/health/ready`, chain-config, headless Chrome login/workspace, mobile public page, and browser `eth_chainId` = `0x190` through a public HTTPS RPC bridge), but Serveo's anonymous tunnels expire after 10 minutes, so those URLs were removed; notes are in `docs/acquisition/evidence/public-preview.md`. Use the reproducible local instructions below to experience the full product.
@@ -216,7 +218,7 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 
 **Limitations / pending (not claimed as done):**
 
-- A temporary **Filebin artifact mirror** (video/PDF/zip, expires 2026-12-26) is active; the app is **not permanently hosted**. A Serveo quick-tunnel preview was verified while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so it was withdrawn (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting and a permanent public video-platform upload remain pending; the canonical experience path is the reproducible local stack.
+- A temporary **Filebin artifact mirror** (video/PDF/zip, expires 2026-12-26) is an extra convenience copy; permanent downloads of the source zip, English PDF and demo video are attached to the public GitHub Release `submission-20261221`. The app is **not permanently hosted**. A Serveo quick-tunnel preview was verified while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so it was withdrawn (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting remains pending; the canonical experience path is the reproducible local stack.
 - The GitHub repository is public (`https://github.com/wqbcs/zaozhanggui-acquisition-agent`) and `main`, `feature/acquisition-agent-me` and tag `submission-20261221` are synced to the final submission commit. The final submission form, registered team name / Captain ME ID and a permanent video link remain manual follow-ups before 2026-12-21 15:59 UTC.
 
 ---

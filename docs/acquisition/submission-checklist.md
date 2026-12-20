@@ -31,7 +31,8 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Secret audit of tracked files + full commit history (no private key / wallet file / `.env` / RPC credential / customer PII) | ✅ | `docs/acquisition/evidence/secret-audit.md` |
 | English submission description | ✅ | `zaozhanggui/docs/acquisition/harbor-submission.md` |
 | **English project summary PDF** (4 pages; product, ME integration, live tx record, tests, video, run steps, commits) | ✅ 2026-12-20 | `zaozhanggui/docs/acquisition/zaozhanggui-harbor-submission-en.pdf` |
-| **Temporary public artifact mirror** (Filebin: video, PDF, zip; verified 2026-12-20; expires 2026-12-26) | ✅ temporary | `https://filebin.net/zzg-harbor-final-20261220`; see `evidence/public-preview.md` |
+| **Temporary public artifact mirror** (Filebin: video, PDF, zip; verified 2026-12-20; expires 2026-12-26; convenience copy only) | ✅ temporary | `https://filebin.net/zzg-harbor-final-20261220`; see `evidence/public-preview.md` |
+| **Permanent artifact downloads** (GitHub Release `submission-20261221`: source zip, English PDF, demo video) | ✅ 2026-12-20 | `https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221` |
 | Demo script + produced video notes | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
 
 ## B. Manual steps still required (updated 2026-12-20)

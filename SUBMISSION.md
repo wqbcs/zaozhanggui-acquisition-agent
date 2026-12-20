@@ -27,7 +27,7 @@ ZaoZhangGui Acquisition Agent gives small restaurants a verifiable customer-acqu
 - **Repository (public):** <https://github.com/wqbcs/zaozhanggui-acquisition-agent>; default branch `main`; feature branch `feature/acquisition-agent-me` points at the same work.
 - **Baseline commit (before the hackathon feature):** `8a9c671` (pre-existing multi-platform restaurant workbench).
 - **Submission commit:** annotated tag `submission-20261221` on `main` (verify with `git show --no-patch submission-20261221`); the tag, `main` and the feature branch all point at the final submission commit.
-- **Source archive:** `zaozhanggui-harbor-submission-20261218.zip`, generated from tag `submission-20261221` with `git archive` and refreshed on 2026-12-20; a temporary public mirror (expires 2026-12-26) is at
+- **Source archive & permanent artifacts:** GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221) holds permanent downloads of `zaozhanggui-harbor-submission-20261218.zip` (generated from the tag with `git archive`), the English PDF and the demo video. A temporary Filebin copy (expires 2026-12-26, convenience only, may lag behind the repository) is at
   <https://filebin.net/zzg-harbor-final-20261220>.
 - **Quick local run (no Docker):**
 
@@ -47,14 +47,15 @@ Open <http://127.0.0.1:7891>, log in with the local demo account `owner / owner1
 ## 3. Demo video
 
 - **File:** [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:06, 1920×1080, 30 fps, H.264/AAC, English TTS narration + burned-in English subtitles, 18 shots.
-- **Temporary public link (expires 2026-12-26):** <https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4> (Filebin asks one click *Proceed to download*).
+- **Permanent link:** attached to GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221) (download `zaozhanggui-harbor-demo-20261220.mp4` from the Assets list).
+- **Temporary mirror (expires 2026-12-26):** <https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4> (Filebin asks one click *Proceed to download*).
 - **Companion files:** `.srt` subtitles and `.manifest.json` shot list in the same directory.
 - **Honest format note:** it is a narrated evidence walkthrough assembled from real product screenshots, real ME testnet transaction hashes and real MetaMask confirmation popups — not a continuous live screen recording. It shows no private key, seed phrase or password.
 
 ## 4. How to experience
 
 - The app is **not permanently hosted**; the reproducible local run instructions above (and in `harbor-submission.md §3`) are the canonical experience path.
-- A temporary Filebin mirror (expires 2026-12-26) contains the demo video, this project's PDF and the source zip: <https://filebin.net/zzg-harbor-final-20261220>.
+- Permanent artifact downloads (source zip, English PDF, demo video) are attached to the public GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221); a temporary Filebin mirror (expires 2026-12-26) is an extra convenience copy.
 - A Serveo quick-tunnel preview worked while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so those URLs were withdrawn; notes are in [`docs/acquisition/evidence/public-preview.md`](docs/acquisition/evidence/public-preview.md).
 
 ## 5. ME Network execution records (real testnet, chain id 400)
