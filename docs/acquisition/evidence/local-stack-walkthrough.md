@@ -7,6 +7,6 @@
   2. 移动端 390×844（约 8 s，居中嵌入浅色画布）：打开 `/c/{token}?ref=…` 匿名公开页 → 点击「领取演示优惠」→ 展示领取成功态与隐私说明。
 
 > **诚实标注**：视频展示的是**本地完整产品栈**（本地 Anvil EVM chain id 400 合约 `0x5FbDB2315678afecb367f032d93F642f64180aa3`），不是 ME 测试网交易；无旁白、无钱包签名画面。
-> 它用于直观预览已实现的商家工作台与移动端公开页，**不能替代** `demo-script.md` 要求的 3–5 分钟真人旁白 + ME 测试网钱包签名正式演示视频。正式视频待公网部署与浏览器钱包扩展录屏后录制（ME 测试网真实链上交易已于 2026-12-20 完成，见 `me-testnet-live-flow.md`）。
+> 它用于直观预览已实现的商家工作台与移动端公开页，**不能替代**正式英文 Demo 视频。正式视频已于 2026-12-20 产出：`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`（4:06，英文旁白 + 英文字幕，基于真实产品/ME 测试网/MetaMask 证据截图制作的旁白走查，非连续录屏）；ME 测试网真实链上交易见 `me-testnet-live-flow.md`。
 
 重新生成：启动本地演示后端后，用仓库外 `.local-testnet/shots/record.mjs` 录制两段 webm，并用 ffmpeg `concat` 合成 MP4（脚本与原始 webm 均不纳入版本库）。

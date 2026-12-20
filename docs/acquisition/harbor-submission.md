@@ -183,10 +183,15 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 - Evidence includes `metamask-full-flow-evidence.json` and 10 screenshots in `docs/acquisition/evidence/screenshots-metamask/` (MetaMask account/network, both confirmation popups, settled workspace, mobile public claim).
 - MetaMask rejects HTTP RPC URLs in `wallet_addEthereumChain` (`-32602`), so this local demo pointed the wallet at a loopback self-signed HTTPS reverse proxy (`https://127.0.0.1:8548` → ME testnet RPC) with the test Chromium launched using `--ignore-certificate-errors`. The proxy/certificate and wallet secrets live outside the repository; a public deployment should expose a proper HTTPS RPC endpoint.
 
+**Narrated English demo video produced on 2026-12-20** (`docs/acquisition/evidence/demo-video/`):
+
+- `zaozhanggui-harbor-demo-20261220.mp4` — 1920×1080, 30 fps, H.264/AAC, 246.1 s (4:06), 18 shots, English narration (`en-US-GuyNeural`) with burned-in English subtitles; companion `.srt` and `.manifest.json` (shot timings, narration, sources).
+- Built from real product screenshots, live ME testnet transaction hashes and real MetaMask confirmation popups; it is a narrated evidence walkthrough, **not** a continuous screen recording. It avoids showing any private key, seed phrase or password.
+
 **Limitations / pending (not claimed as done):**
 
-- The hosted public demo deployment is not yet published (the live testnet + MetaMask flow ran on `127.0.0.1:7891`), and the formal narrated English demo video is not yet recorded. The wallet-extension flow is proven by live transactions and popup screenshots; a video recording is still pending.
-- Final narrated English demo video and public repository/submission form are still pending.
+- The hosted public demo deployment is not yet published (the live testnet + MetaMask flow ran on `127.0.0.1:7891`). The video has not yet been uploaded to a public video host, so a public video URL is still pending.
+- Public repository access / git remote and the final submission form are still pending; the submission zip is generated from the tagged commit.
 
 ---
 
@@ -204,7 +209,7 @@ zaozhanggui/
 │     └─ test_acquisition_chain.py         (19 pure unit tests: ABI, keccak, receipt verdicts, RPC)
 ├─ frontend/
 │  ├─ src/acquisition.ts                   API client, DTOs, EIP-1193 helpers, pure helpers
-│  ├─ src/acquisition.test.mjs             (8 tests)
+│  ├─ src/acquisition.test.mjs             (9 tests)
 │  ├─ src/pages/AcquisitionPage.tsx        merchant workspace (7 sections)
 │  ├─ src/pages/PublicCampaignPage.tsx     public /c/{token} page
 │  └─ src/acquisition.css
@@ -221,5 +226,6 @@ zaozhanggui/
       ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
       ├─ screenshots/                      real-Chrome desktop & mobile UI screenshots (local stack)
       ├─ local-stack-walkthrough.mp4       35 s silent local walkthrough recording (not the final demo)
+      ├─ demo-video/                       narrated English demo MP4 (4:06, 1080p) + SRT + manifest
       └─ CampaignRewardVault.artifact.json compiled ABI/bytecode
 ```

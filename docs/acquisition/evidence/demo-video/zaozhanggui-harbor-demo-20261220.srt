@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:11,210
+灶掌柜 Acquisition Agent. Turning restaurant promotions into verified, on-chain payouts on ME Network. Harbor Hackathon 2026, Track One.
+
+2
+00:00:11,210 --> 00:00:22,108
+Small restaurants run promotions on instinct: a post in a chat group, a discount poster, and almost no reliable way to know what actually brought a customer in, or to pay the people who did.
+
+3
+00:00:22,108 --> 00:00:35,886
+灶掌柜 is an operations workbench for small restaurants. We added an Acquisition Agent that closes one complete loop: create a campaign, approve it, share it, confirm real visits, and settle promoter rewards through a smart contract.
+
+4
+00:00:35,886 --> 00:00:52,448
+The merchant starts by describing the store: industry, location, signature offer, tone, and audience. The agent drafts the campaign — offer, conditions, channel copy, steps, metrics, and risks — and falls back to a transparent template when no language model is configured.
+
+5
+00:00:52,448 --> 00:01:04,258
+Nothing goes live until the merchant reviews and explicitly approves this exact version. Approval is bound to a content hash; any later edit invalidates it and requires a fresh review.
+
+6
+00:01:04,258 --> 00:01:19,476
+Next, the merchant creates one link per channel. The promoter link embeds the promoter's wallet address, so every claim is attributed without collecting a customer's name or phone number. Private keys never leave the promoter's own wallet.
+
+7
+00:01:19,476 --> 00:01:32,246
+The customer side is a mobile-first public page with a single purpose: show the approved offer, its conditions, its validity, and a clear privacy notice. No login, no forms, no personal data.
+
+8
+00:01:32,246 --> 00:01:45,064
+When the customer taps claim, the system records an anonymous, path-scoped event and creates a pending conversion. The raw public token is never stored; only hashed identifiers and an anonymous claim code.
+
+9
+00:01:45,064 --> 00:01:57,210
+Back in the merchant workspace, the owner confirms the visit. That confirmation freezes the reward amount and a settlement digest, making the payout auditable before any transaction is prepared.
+
+10
+00:01:57,210 --> 00:02:09,668
+Now the on-chain half. The merchant connects an EIP-1193 browser wallet — here, MetaMask running as a real browser extension — and switches to ME Network Testnet, chain ID four hundred.
+
+11
+00:02:09,668 --> 00:02:24,598
+The backend prepares the createCampaign call, but only the merchant can sign it. In MetaMask, the merchant reviews the contract and the zero point one MEC budget, then confirms. The transaction is broadcast on the live ME testnet.
+
+12
+00:02:24,598 --> 00:02:40,008
+The worker does not trust the wallet's success message. It polls the ME RPC, checks the receipt, contract address, CampaignCreated event, and amount. Only after verification does the budget become confirmed and the campaign activate.
+
+13
+00:02:40,008 --> 00:02:55,922
+Once the conversion is confirmed, the merchant prepares settlement. A second MetaMask popup asks for the settle call. The merchant confirms again — transaction seven b eight nine, at block five nine four zero three eight two — and the vault pays the promoter.
+
+14
+00:02:55,922 --> 00:03:10,684
+The settlement reaches SETTLED only after server-side verification of the receipt and the decoded RewardPaid event: campaign key, conversion hash, promoter address, and amount must all match. The promoter's balance rises by zero point one MEC.
+
+15
+00:03:10,684 --> 00:03:24,054
+Every screen keeps two sources strictly apart: off-chain activity counts, and on-chain verified settlement facts. The marketing budget in CNY and the testnet reward budget sit side by side and are never converted.
+
+16
+00:03:24,054 --> 00:03:40,736
+Under the hood, this is one additive module inside the existing FastAPI app: two migrations, a small Foundry contract with twenty-nine tests, thirty-three backend tests, twelve migration tests, and thirty-six frontend tests. The live ME testnet flow passed all thirty-four checks.
+
+17
+00:03:40,736 --> 00:03:52,810
+If the RPC drops or a receipt is missing, state moves to UNKNOWN or PENDING and the worker reconciles every fifteen seconds. A revert or mismatched event becomes FAILED with an explicit error code.
+
+18
+00:03:52,810 --> 00:04:06,108
+That is 灶掌柜: human approval, verifiable payouts, zero personal data, and no private keys on the server. A practical bridge between restaurant operations and on-chain settlement. Thank you.

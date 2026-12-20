@@ -1,5 +1,7 @@
 # 灶掌柜 · 多平台餐饮到店 MVP
 
+> **英文 Demo 视频（2026-12-20）**：4:06、1080p、英文旁白 + 烧录字幕的正式演示视频已归档在 [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4)，附 `.srt` 字幕与逐镜头 manifest。视频由真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作（旁白证据走查，非连续录屏）。
+
 > **Harbor Hackathon 2026 · Track 1（链上金融与交易）**：本仓库新增「获客 Agent + ME Network 测试网奖励结算」模块（默认开关关闭）。英文项目说明、ME Network 接入深度、运行与验证方式见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)；ME 测试网实测事实见 [`docs/acquisition/evidence/me-network-facts.md`](docs/acquisition/evidence/me-network-facts.md)。
 >
 > **ME 测试网真实部署（2026-12-20）**：`CampaignRewardVault` 已部署在 ME Network Testnet（EVM chain id `400`）`0x67ecf7bDCa9Fc466b24fb2444696a053a568672a`（部署 tx `0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372`）。真实 `createCampaign`（5 MEC）与 `settle`（1 MEC）交易、Worker 回执/事件核验全流程 **34 / 34 PASS**，记录与真实浏览器截图见 [`docs/acquisition/evidence/me-testnet-live-flow.md`](docs/acquisition/evidence/me-testnet-live-flow.md) 与 [`docs/acquisition/evidence/screenshots-me-testnet/`](docs/acquisition/evidence/screenshots-me-testnet/README.md)。本地 Anvil 补充演练见 [`docs/acquisition/evidence/local-fullstack-anvil-flow.md`](docs/acquisition/evidence/local-fullstack-anvil-flow.md)。
