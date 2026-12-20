@@ -1,5 +1,7 @@
 # 本地全链路实测（真实 HTTP + 真实 EVM 链 + 真实 Worker 核验）
 
+> **2026-12-20 更新**：ME 测试网已解锁，真实测试网部署与 34/34 全链路验证已完成，见 `me-testnet-live-flow.md`；本文保留为本地 Anvil（chain 400）阶段的证据记录，其中「ME 测试网待领水」等表述是 2026-12-18 的历史状态。
+
 - 日期：2026-12-18（UTC+8）
 - **重要限定**：本条链路运行在 **本地 Anvil EVM（`--chain-id 400`）** 上，用于在 ME 测试网 faucet 无法自动领水的条件下，验证「后端生成 calldata → 钱包/私钥签名 → 链上回执与事件 → Worker 自动核验 → 前端展示」全流程真实可跑。**它不是 ME 测试网的真实交易**；ME 测试网部署与交易仍受 faucet 人工步骤阻塞（见 `me-network-facts.md`）。
 - 组件：PostgreSQL（本地 55432，库 `zzg_demo`，迁移到 `0014_acquisition_campaigns`）+ FastAPI/uvicorn（`http://127.0.0.1:7891`，同时托管 `frontend/dist` 构建产物）+ worker（15s tick）+ Anvil（`http://127.0.0.1:8546`）。

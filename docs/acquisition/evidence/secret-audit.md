@@ -20,3 +20,11 @@
 - 测试钱包私钥与 `wallets.json` 仅保存在**仓库外** `D:\xinjian\比赛\MetaEarthHackathon2026\.local-testnet\wallets.json`，从未进入 Git；部署者使用独立的本地 Anvil 公开测试密钥（`0xac09…ff80`，公开已知，仅本地链使用），未写入跟踪文件。
 - 文档与 `.env.example` 只含占位符/公开网络参数（`http://118.175.0.249:8545`、chain id 400、MEC），无 RPC 凭据、无模型 API Key、无顾客 PII。
 - 该审计为静态文本扫描，不覆盖向量化/图片内容；仓库中的 9 张界面截图与 35 秒视频均为演示数据（灶掌柜演示店（兰州）、`owner` 账号、匿名推广员地点），不含真实顾客或员工个人信息。
+
+## 2026-12-20 增量审计（ME 测试网部署与证据）
+
+- 新增/修改文件仅包含公开链上信息：合约地址、部署 tx、预算 tx、结算 tx、事件 campaign key、conversion hash、公开测试钱包地址、faucet `me1...` 地址。
+- 测试网真实钱包私钥只从仓库外 `.local-testnet/wallets.json` 读取到进程环境变量，用于 `forge script --private-key` / `cast send`；未写入任何脚本、文档、截图、日志或 Git 跟踪文件。
+- `scripts/local_anvil_full_flow_smoke.py` 中的默认 `MERCHANT_KEY` 仍为 Anvil 公开测试密钥（仅本地临时链使用）；ME 测试网交易通过 `ACQ_DEMO_MERCHANT_KEY` 环境变量注入，不落盘。
+- 新增 `docs/acquisition/evidence/screenshots-me-testnet/` 9 张真实测试网活动截图，仅含页面上的公开合约短地址、交易短哈希、演示店名与测试钱包短地址，无私钥/助记词/邮箱/验证码。
+- 敏感模式复扫：新增文本中的 64 位十六进制串均为公开交易哈希/事件 campaign key/转化哈希；未发现真实私钥或凭据。

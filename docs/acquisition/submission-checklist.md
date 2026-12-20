@@ -9,6 +9,7 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Foundry contract `CampaignRewardVault` + 29 tests | ✅ | `contracts/`, `forge test` |
 | Local Anvil smoke: deploy → createCampaign → settle → withdrawRemainder | ✅ | session log; artifact in `docs/acquisition/evidence/` |
 | Full-stack real-chain dry run (uvicorn + worker + PG + built SPA + Anvil chain 400): 34/34 checks incl. worker receipt/event verification and public claim → settle | ✅ | `scripts/local_anvil_full_flow_smoke.py`, `docs/acquisition/evidence/local-fullstack-anvil-flow.md` |
+| **Live ME testnet deployment + full flow (chain 400, real MEC): 34/34 checks** | ✅ 2026-12-20 | Contract `0x67ecf7bDCa9Fc466b24fb2444696a053a568672a`; deploy tx `0xf615…e372`; budget tx `0xc76a…b07a`; settle tx `0x9cbe…b1c2`; `docs/acquisition/evidence/me-testnet-live-flow.md` + 9 real-testnet screenshots in `screenshots-me-testnet/` |
 | Real-browser walkthrough of merchant workspace + anonymous public page (rendered AX text; built-in browser viewport is 0×0 so no screenshots) | ✅ | `docs/acquisition/evidence/local-fullstack-anvil-flow.md §3` |
 | Desktop + mobile screenshots via real headless Chrome against the local full stack (login → acquisition workspace → public page before/after claim) | ✅ | `docs/acquisition/evidence/screenshots/` (9 PNG + README) |
 | Silent 35 s local walkthrough screen recording (real login typing → workspace scroll → mobile public page claim), H.264, no audio — local stack only, not the final narrated demo | ✅ | `docs/acquisition/evidence/local-stack-walkthrough.mp4` + `.md` |
@@ -20,35 +21,31 @@ Deadline: **2026-12-21 15:59 UTC = 23:59 Beijing time**. Track: 1 · On-chain Fi
 | Frontend workspace (7 sections), public page `/c/{token}`, EIP-1193 wallet flow, QR | ✅ | `frontend/src/`, commit `a685bd5` |
 | Frontend build + 35 tests (8 acquisition) | ✅ | `npm run build`, `npm test` |
 | Design docs updated (architecture ADR-10/11/12, routes, error codes, testnet facts) | ✅ | `docs/01-架构设计.md`, `docs/04-任务分解与里程碑.md` |
-| ME testnet facts evidence (RPC chain 400, `eth_sendTransaction` / `eth_signTransaction` / `eth_sign` unavailable, prefunded accounts not usable, faucet blocker, official docs: symbol `MEC`) | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` |
+| ME testnet facts evidence (RPC chain 400, `eth_sendTransaction` / `eth_signTransaction` / `eth_sign` unavailable, prefunded accounts not usable, faucet blocker, official docs: symbol `MEC`) | ✅ | `zaozhanggui/docs/acquisition/evidence/me-network-facts.md` (2026-12-20 §9 update: faucet `me1...` mapping, deploy + live tx hashes) |
 | Read-only probe of real ME testnet RPC through backend `chain.py` (chain id 400, block growth, gas price, latest block, missing-tx handling, explorer URL) — no transactions sent | ✅ | `scripts/me_testnet_readonly_probe.py`, `docs/acquisition/evidence/me-testnet-readonly-probe.json` |
 | Secret audit of tracked files + full commit history (no private key / wallet file / `.env` / RPC credential / customer PII) | ✅ | `docs/acquisition/evidence/secret-audit.md` |
 | English submission description | ✅ | `zaozhanggui/docs/acquisition/harbor-submission.md` |
 | Demo script | ✅ | `zaozhanggui/docs/acquisition/demo-script.md` |
 
-## B. Manual steps still required (blocked on faucet / user action)
+## B. Manual steps still required (updated 2026-12-20)
 
-1. **Get testnet MEC** — open `https://www.mec.me/en-US/faucet` in a browser, complete Turnstile + email (official docs also list joining the community Discord or contacting the dev team), request funds for:
-   - deployer `0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5` (contract deployment gas)
-   - merchant `0x49e4aD879F400B112a4A904799be96024E174683` (budget `value` + gas)
-   - optionally promoter `0x2Ab2B4e342B59beDD90204c1294B9f47AbB560cD` (not required; payout arrives from vault)
-   - **Faucet rules (2026-12-18): 2 MEC per address per day (UTC reset).** Gas is negligible (gasPrice 7 wei), so one claim to the merchant is enough when the demo campaign budget is ≤ 1 MEC — create it with e.g. reward `0.1 MEC` × `5` conversions or `1 MEC` × `1`. Do not use the smoke-test default `1 MEC × 5 = 5 MEC` on the first live demo; it would take multiple days/addresses.
-2. **Deploy contract** — `cd contracts; forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 --private-key "<deployer key>" --sender 0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5 --broadcast`（Foundry 1.7+ 需显式 `--sender` 与 `--private-key`，仅设 `$env:PRIVATE_KEY` 会报 default sender 错误）。Record contract address + tx hash into `docs/acquisition/evidence/me-network-facts.md` and fill `ME_REWARD_CONTRACT_ADDRESS`.
-3. **Deploy / host the app** (choose one): Docker image on a VPS / ModelScope / Render, with env from `harbor-submission.md §3` and `ACQUISITION_ENABLED=true`. Verify `/health/ready` returns 200 and `/api/v1/acquisition/chain-config` shows `enabled: true, chain_id: 400, contract_address: 0x…`.
-4. **Run the full flow in a browser with an EIP-1193 wallet** (MetaMask etc.): approve → link → claim on phone → confirm conversion → budget tx CONFIRMED → activate → settlement SETTLED. Archive screenshots + tx hashes in `docs/acquisition/evidence/`.
-5. **Record the demo video** (3–5 min) following `demo-script.md`; upload (YouTube/Loom/Bilibili unlisted) and put the link in the submission form.
-6. **Publish repo access** — make the repository public or grant reviewers read access; create tag `submission-20261221`; confirm `.env`, `wallets.json`, `.local-*` are not tracked.
-7. **Fill the submission form** with: project name, track 1, repo link + `base_commit` `8a9c671` + `head_commit` (tag), demo video link, live demo URL (or local run instructions), brief description (reuse `harbor-submission.md §1`).
-8. **Optional polish if time allows** — short GIF/screenshot of the public page and the confirmed settlement in the final reply / submission page; English subtitles on the video.
+1. ~~**Get testnet MEC**~~ ✅ Done 2026-12-20. Hub faucet needs the Bech32 `me1...` form of the same 20-byte account (an `0x...` input shows 「ME 鏈地址格式錯誤」): deployer `me16djr4m3uht3jpvnn5vx33kl7t5230fk4fyqvuj`, merchant `me1f8j2mpulgq93z2j2jpren05kqf8pw35rhjgryc`. EVM RPC now shows deployer 4 MEC (after deploy 3.99999999 MEC) and merchant 6 MEC (after 5 MEC budget + 1 MEC settlement left ~1 MEC). Faucet claim was completed manually by the user; Turnstile/email verification was never bypassed.
+2. ~~**Deploy contract**~~ ✅ Done 2026-12-20. `CampaignRewardVault = 0x67ecf7bDCa9Fc466b24fb2444696a053a568672a`; deploy tx `0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372` (block 5939793, status 0x1, runtime 3,228 B). `ME_REWARD_CONTRACT_ADDRESS` filled in `.env.example` and `me-network-facts.md §9`.
+3. **Deploy / host the app publicly** — Docker image on a VPS / ModelScope / Render, with env from `harbor-submission.md §3` and `ACQUISITION_ENABLED=true`. Verify `/health/ready` returns 200 and `/api/v1/acquisition/chain-config` shows `enabled: true, chain_id: 400, contract_address: 0x67ec…672a`. **Still pending** (local full stack on `127.0.0.1:7891` points at the real testnet RPC).
+4. **Run the full flow with a live EIP-1193 browser wallet extension + record it** — backend HTTP flow + real `createCampaign`/`settle` on ME testnet are done (34/34, `me-testnet-live-flow.md`); signatures used the project merchant test key via `cast send` on the exact backend calldata because this machine has no wallet extension. Still pending: actual MetaMask-style popup switching to chain 400 and signing, captured on video.
+5. **Record the demo video** (3–5 min) following `demo-script.md`; upload (YouTube/Loom/Bilibili unlisted) and put the link in the submission form. **Pending.**
+6. **Publish repo access** — make the repository public or grant reviewers read access; retag `submission-20261221` on the final commit and confirm `.env`, `wallets.json`, `.local-*` are not tracked. **Pending upload; tag/zip updated after this round.**
+7. **Fill the submission form** with: project name, track 1, repo link + `base_commit` `8a9c671` + `head_commit` (tag), demo video link, live demo URL (or local run instructions), brief description (reuse `harbor-submission.md §1`). **Pending.**
+8. **Optional polish if time allows** — short GIF/screenshot of the real ME testnet settlement in the final reply / submission page; English subtitles on the video.
 
 ## C. Scoring self-check (100)
 
 | Criterion | Pts | Where we stand |
 |---|---|---|
-| Technical implementation (30) | 30 | Contract 29 tests, backend 14 e2e + 19 unit + 12 migration tests, frontend build + 35 tests, locked worker reconciliation with tx-history retries — full code complete; live testnet tx pending faucet |
-| ME application (25) | 25 | Real chain 400 RPC, contract escrow + payout, receipt/event verification, explorer links, wallet chain switch/add, configurable network & currency; live deployment address pending |
+| Technical implementation (30) | 30 | Contract 29 tests, backend 14 e2e + 19 unit + 12 migration tests, frontend build + 35 tests, locked worker reconciliation with tx-history retries, **live ME testnet deploy + 34/34 full flow** |
+| ME application (25) | 25 | Real chain 400 RPC, deployed `CampaignRewardVault` escrow + payout, receipt/event verification, explorer links, wallet chain switch/add, configurable network & currency; real deploy/budget/settle tx hashes recorded |
 | Product value (20) | 20 | Real merchant acquisition loop (draft → approve → share → redeem → pay promoter); two-column off-chain vs on-chain dashboard; no CNY↔token confusion |
 | Innovation (15) | 15 | Agent-drafted campaign with human-approved hash, privacy-first anonymous attribution, server-verified on-chain payout, failure-state machine (PENDING/UNKNOWN/FAILED) |
 | UX (10) | 10 | Mobile-first public page, QR download, guided 7-section workspace, wrong-network guidance, inline error messages in Chinese |
 
-The only scoring gap left is the **live on-chain evidence on ME testnet** (items B1–B4); everything else is ready.
+Live ME testnet chain evidence is now complete; remaining gaps are **hosted public URL, live browser-wallet popup recording, final demo video, and form/repo upload**.

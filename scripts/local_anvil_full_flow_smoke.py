@@ -1,8 +1,9 @@
 """Real full-stack, real-chain smoke test against a locally running demo instance.
 
-Stack: uvicorn (built SPA + API) + worker (15s reconcile) + PostgreSQL + Anvil EVM chain (chain id 400,
-CampaignRewardVault deployed at 0x5FbDB...0aa3). Transactions are signed with Anvil test keys using
-`cast send` — the same calldata the browser wallet would receive from the backend `prepare` endpoints.
+Stack: uvicorn (built SPA + API) + worker + PostgreSQL + an EVM chain configured as chain id 400.
+Works against local Anvil (default) or a real ME testnet deployment via `ACQ_DEMO_*` overrides.
+Transactions are signed with the configured merchant key using `cast send` — the same calldata the
+browser wallet would receive from the backend `prepare` endpoints.
 """
 import json
 import os
@@ -19,6 +20,13 @@ API = BASE + "/api/v1"
 RPC = os.environ.get("ACQ_DEMO_RPC", "http://127.0.0.1:8546")
 CAST = os.environ.get("CAST_BIN", "cast")
 CONTRACT = os.environ.get("ACQ_DEMO_CONTRACT", "0x5FbDB2315678afecb367f032d93F642f64180aa3")
+CHAIN_LABEL = os.environ.get(
+    "ACQ_DEMO_CHAIN_LABEL", "local Anvil EVM, chain id 400 (NOT ME testnet)"
+)
+EVIDENCE_PATH = os.environ.get(
+    "ACQ_DEMO_EVIDENCE_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "local-anvil-flow-evidence.json"),
+)
 # Anvil default accounts (public test keys, local ephemeral chain only)
 MERCHANT_KEY = os.environ.get("ACQ_DEMO_MERCHANT_KEY", "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a")
 MERCHANT = os.environ.get("ACQ_DEMO_MERCHANT", "0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc").lower()  # anvil account #2
@@ -34,7 +42,7 @@ def step(name, ok, detail=""):
 
 
 def cast(*args):
-    proc = subprocess.run([CAST, *args], capture_output=True, text=True, timeout=60)
+    proc = subprocess.run([CAST, *args], check=False, capture_output=True, text=True, timeout=60)
     if proc.returncode != 0:
         raise RuntimeError(f"cast {' '.join(args[:3])} failed: {proc.stderr.strip()[:400]}")
     return proc.stdout.strip()
@@ -139,7 +147,7 @@ def main():
         step("POST approve v2", r.status_code == 200 and r.json()["status"] == "APPROVED")
 
         r = owner.post(f"{API}/acquisition/campaigns/{cid}/links", headers=h(), json={"channel_label": "门店二维码"})
-        own_link = r.json()
+        r.json()
         r = owner.post(f"{API}/acquisition/campaigns/{cid}/links", headers=h(),
                        json={"channel_label": "推广员小王", "promoter_address": PROMOTER})
         promo_link = r.json()
@@ -256,14 +264,14 @@ def main():
         # ----- artifacts for evidence + browser screenshots
         evidence = {
             "captured_at_utc": datetime.now(UTC).isoformat(),
-            "chain": {"mode": "local Anvil EVM, chain id 400 (NOT ME testnet)", "rpc": RPC, "contract": CONTRACT},
+            "chain": {"mode": CHAIN_LABEL, "rpc": RPC, "contract": CONTRACT},
             "campaign_id": cid, "public_token": token, "referral_code": ref,
             "campaign_public_url": activated.get("public_url"), "promo_share_url": share,
             "budget_tx": budget_tx, "settle_tx": settle_tx, "conversion_hash": conv_hash,
             "promoter": PROMOTER, "merchant": MERCHANT,
             "summary_off_chain": summary["off_chain"], "summary_on_chain": summary["on_chain"],
         }
-        out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "local-anvil-flow-evidence.json")
+        out_path = EVIDENCE_PATH
         with open(out_path, "w", encoding="utf-8") as fh:
             json.dump(evidence, fh, ensure_ascii=False, indent=2)
         print(f"evidence json -> {out_path}")

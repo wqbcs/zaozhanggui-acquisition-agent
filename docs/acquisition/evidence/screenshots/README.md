@@ -6,7 +6,7 @@
 
 > **诚实标注**：这些截图来自**本地完整产品栈**（uvicorn + 构建后 SPA + PostgreSQL + 本地 Anvil chain 400 合约 `0x5FbDB2315678afecb367f032d93F642f64180aa3`），
 > 不是 ME 测试网交易截图。界面中出现的「ME Network Testnet · chainId 400」「ME Network 测试网 · 钱包签名」是产品配置文案，
-> 预算与结算交易哈希对应的是本地 Anvil 链上的真实交易；ME 测试网部署与交易仍待 faucet 解锁后补录。
+> 预算与结算交易哈希对应的是本地 Anvil 链上的真实交易；ME 测试网真实部署与交易截图见 `../screenshots-me-testnet/`（2026-12-20 补录）。
 
 | 文件 | 内容 |
 |---|---|

@@ -1,0 +1,79 @@
+{
+  "captured_at_utc": "2026-12-20T00:16:38Z",
+  "chain": {
+    "mode": "ME Network Testnet, chain id 400",
+    "rpc": "http://118.175.0.249:8545",
+    "contract": "0x67ecf7bDCa9Fc466b24fb2444696a053a568672a",
+    "contract_deploy_tx": "0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372",
+    "contract_deploy_block": 5939793,
+    "contract_runtime_bytes": 3228
+  },
+  "campaign_id": "efad7264-9abc-4260-a3fe-58e9b82d3854",
+  "public_token": "Nx85XEvIYn48JAKlq1MnmSv1PeqmJZdm",
+  "referral_code": "ZSuBl5I98eRL",
+  "campaign_public_url": "http://127.0.0.1:7891/c/Nx85XEvIYn48JAKlq1MnmSv1PeqmJZdm",
+  "promo_share_url": "http://127.0.0.1:7891/c/Nx85XEvIYn48JAKlq1MnmSv1PeqmJZdm?ref=ZSuBl5I98eRL",
+  "budget_tx": "0xc76addca9bfdf74631d38bab0b697a6758b3d68105298db2d81b623e73cab07a",
+  "budget_tx_block": 5939818,
+  "budget_tx_gas_used": 116069,
+  "settle_tx": "0x9cbeac176f0e8b6b5f9b42bd31cc51750ef48db77ce473ae8afb7ef27d29b1c2",
+  "settle_tx_block": 5939824,
+  "settle_tx_gas_used": 102955,
+  "conversion_hash": "0xe7a8efb042e7c9be5685c509fc065c3a7f23b2d7b069ab5e1b48325b1c3ed392",
+  "promoter": "0x2ab2b4e342b59bedd90204c1294b9f47abb560cd",
+  "merchant": "0x49e4ad879f400b112a4a904799be96024e174683",
+  "signing_mode": "cast send with local project merchant test key; exact backend prepare calldata/value; not browser wallet UI",
+  "smoke_result": {
+    "total": 34,
+    "pass": 34,
+    "fail": 0
+  },
+  "summary_off_chain": {
+    "source": "系统记录（链下，非真实订单或到店核销）",
+    "views": 1,
+    "claims": 1,
+    "unique_visitors": 1,
+    "conversions_total": 1,
+    "pending_conversions": 0,
+    "confirmed_conversions": 1,
+    "rejected_conversions": 0,
+    "by_channel": [
+      {
+        "referral_code": "6l9gY5QHhJGV",
+        "channel_label": "门店二维码",
+        "promoter_address": null,
+        "status": "ACTIVE",
+        "views": 0,
+        "claims": 0
+      },
+      {
+        "referral_code": "ZSuBl5I98eRL",
+        "channel_label": "推广员小王",
+        "promoter_address": "0x2ab2b4e342b59bedd90204c1294b9f47abb560cd",
+        "status": "ACTIVE",
+        "views": 1,
+        "claims": 1
+      }
+    ]
+  },
+  "summary_on_chain": {
+    "source": "ME Network 测试网核验（链上回执与事件）",
+    "network_name": "ME Network Testnet",
+    "chain_id": 400,
+    "contract_address": "0x67ecf7bdca9fc466b24fb2444696a053a568672a",
+    "campaign_key": "0x221ed2383f75634eb171400b29d2a1c3f8d08e208fa3bee9ffab21d417209223",
+    "wallet_address": "0x49e4ad879f400b112a4a904799be96024e174683",
+    "budget_chain_units": "5000000000000000000",
+    "reward_per_conversion_units": "1000000000000000000",
+    "max_conversions": 5,
+    "budget_tx_status": "CONFIRMED",
+    "budget_tx_hash": "0xc76addca9bfdf74631d38bab0b697a6758b3d68105298db2d81b623e73cab07a",
+    "budget_explorer_url": "https://www.explorer-testnet.me/tx/0xc76addca9bfdf74631d38bab0b697a6758b3d68105298db2d81b623e73cab07a",
+    "settled_count": 1,
+    "settled_amount_chain_units": "1000000000000000000",
+    "prepared_count": 0,
+    "pending_count": 0,
+    "failed_count": 0,
+    "unknown_count": 0
+  }
+}

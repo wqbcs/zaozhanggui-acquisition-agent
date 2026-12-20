@@ -1,8 +1,8 @@
 # ME Network 测试网实测事实（A 组门禁）
 
-- 实测日期：2026-12-18（UTC+8）
+- 实测日期：2026-12-18（UTC+8）；**2026-12-20 更新：领水成功，ME 测试网真实部署与全链路已完成，见 §9。**
 - 执行环境：Windows 本机，工具 `cast` / `curl`（foundry 1.7.1）
-- 结论：**只读 RPC、签名交易广播、本地合约冒烟可用；测试网真实部署与交易被「领水」阻塞，需人工在浏览器完成 faucet 验证。**未绕过任何验证码/风控，未编造任何交易哈希。
+- 结论（2026-12-18 阶段）：只读 RPC、签名交易广播、本地合约冒烟可用；当时测试网真实部署与交易被「领水」阻塞，需人工在浏览器完成 faucet 验证。未绕过任何验证码/风控，未编造任何交易哈希。**该阻塞已于 2026-12-20 解除。**
 
 ## 1. 只读 RPC
 
@@ -91,3 +91,40 @@
 - 后端 `tests/test_acquisition.py` 11 项端到端测试全部通过（monkeypatch 只读 RPC 回执），覆盖预算提交/失败重试/确认、转化确认/拒绝、结算核验/事件不匹配/错链恢复等。
 - 前端 `npm run build` 通过；`npm test` 35 项通过（含获客纯函数 8 项）。
 - 后端全量 `pytest` 回归（本地 PostgreSQL）：获客相关 30 项全部通过；Windows 上仅有 9 项既有 Linux 专用用例失败（`test_modelscope_compatibility.py` 依赖 `fcntl` / `os.chown`，与本次改动无关）。`test_chat_provider.py` 计时用例出现过一次偶发失败，单独重跑通过。
+
+## 9. 2026-12-20 更新：ME 测试网真实部署与全链路完成
+
+### 9.1 Faucet 地址格式修正
+
+- Hub faucet 不接受 `0x...` EVM 地址（页面报「ME 鏈地址格式錯誤」），需要同一账户的 ME Hub Bech32 地址 `me1...`。官方文档确认 ME Hub 用户地址前缀为 `me`；`@shipyard-me/sdk` 说明 `convertAddress("0x...") -> { me1, evm }` 对应同一组 20 字节。
+- 实际领币地址映射：
+  - deployer：`0xD3643aEE3cBaE320b273A30d18dbfe5D1517A6D5` ↔ `me16djr4m3uht3jpvnn5vx33kl7t5230fk4fyqvuj`
+  - merchant：`0x49e4aD879F400B112a4A904799be96024E174683` ↔ `me1f8j2mpulgq93z2j2jpren05kqf8pw35rhjgryc`
+  - promoter：`0x2Ab2B4e342B59beDD90204c1294B9f47AbB560cD` ↔ `me192etfc6zkkd7mkgzqnqjjjulg74m2cxdc6kgvr`
+- 用户在 faucet（Hub 选项）人工完成 Turnstile + 邮箱验证后：EVM RPC 查得 deployer `4 MEC`、merchant `6 MEC`；ME Hub REST `cosmos/bank/v1beta1/balances/<me1...>` 同时显示 `400000000` / `600000000 umec`，确认 Hub 与 EVM 同一账户余额同步。自动化流程未绕过任何验证码。
+
+### 9.2 真实测试网部署
+
+| 项 | 值 |
+|---|---|
+| 合约 | `CampaignRewardVault` |
+| 合约地址 | `0x67ecf7bDCa9Fc466b24fb2444696a053a568672a` |
+| 部署 tx | `0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372` |
+| 区块 / gas | `5939793`（`0x5aa251`） / `772458`（`0xbc96a`）；`status=0x1` |
+| 链上运行时字节码 | 3,228 字节（与本地构建一致） |
+| Explorer | <https://www.explorer-testnet.me/tx/0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372> |
+
+### 9.3 真实测试网全流程
+
+- 本地产品栈（uvicorn 7891 + worker + PostgreSQL `zzg_demo` @0015 + 构建后 SPA）指向 ME 测试网 RPC；`scripts/local_anvil_full_flow_smoke.py --keep-active`：**34 / 34 PASS**。
+- 预算 tx：`0xc76addca9bfdf74631d38bab0b697a6758b3d68105298db2d81b623e73cab07a`（区块 `5939818`，`status=0x1`，`CampaignCreated`）。
+- 结算 tx：`0x9cbeac176f0e8b6b5f9b42bd31cc51750ef48db77ce473ae8afb7ef27d29b1c2`（区块 `5939824`，`status=0x1`，`RewardPaid`）。
+- Worker 通过真实 ME RPC 自动核验为 `CONFIRMED` / `SETTLED`；推广员余额 `+1 MEC`；`conversionUsed == true`；重复结算 `409`。
+- 详情、余额、验证步骤与真实浏览器截图：`me-testnet-live-flow.md`、`me-testnet-full-flow-evidence.json`、`screenshots-me-testnet/`。
+- 仍未完成：浏览器 EIP-1193 钱包扩展的真实签名弹窗（本轮由项目测试钱包经 `cast send` 原样签名广播后端生成的 calldata）、公网托管 Demo、正式英文 Demo 视频、公开仓库/提交表单。
+
+### 9.4 官方资料
+
+- Account Details：<https://docs.mec.me/docs/getting-started-for-developers/account-details>
+- Account Model：<https://docs.mec.me/docs/advanced-developer-topics/account-model>
+- `@shipyard-me/sdk`（`convertAddress` same 20 bytes）：<https://www.npmjs.com/package/@shipyard-me/sdk>

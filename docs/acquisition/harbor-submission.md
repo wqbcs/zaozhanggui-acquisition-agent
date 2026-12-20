@@ -113,6 +113,7 @@ No new services or processes: the acquisition module is a self-contained package
 | Frontend build | `cd frontend && npm run build` (`tsc -b && vite build`) | passed |
 | Frontend tests | `cd frontend && npm test` (`node --test src/*.test.mjs src/lib/*.test.mjs`) | 35 passed (8 for acquisition pure helpers) |
 | Full-stack real-chain dry run (local Anvil, chain id 400) | `python scripts/local_anvil_full_flow_smoke.py` against uvicorn + worker + PostgreSQL + built SPA | **34 / 34 checks passed** (see below) |
+| **Live ME testnet deployment + full flow (2026-12-20)** | Contract deployed on ME testnet chain 400; same script against the real ME RPC | **34 / 34 checks passed**; deploy tx `0xf615…e372`, budget tx `0xc76a…b07a`, settle tx `0x9cbe…b1c2` (`docs/acquisition/evidence/me-testnet-live-flow.md`) |
 
 The acquisition e2e tests create isolated schemas per test and monkeypatch only the read-only RPC calls; they cover: feature flag off, template fallback drafting, approval invalidation after edits, idempotent replay, budget prepare→submit→FAILED→re-prepare→CONFIRMED→activate, UNKNOWN tx preserved across re-prepare and later confirmed from hash history, stale worker snapshot skipped after a concurrent retry, claim/view dedupe and rate limiting, claim before start, settlement unique tx and duplicate 409, receipt/event mismatch → FAILED → retry → SETTLED, wrong-chain → UNKNOWN → RPC outage → recovery → SETTLED, role and cross-tenant isolation.
 
@@ -140,14 +141,14 @@ ME_EVM_CHAIN_ID=400
 ME_EVM_RPC_URL=http://118.175.0.249:8545
 ME_PUBLIC_RPC_URL=<only if a credential-free public RPC may be given to wallets>
 ME_EXPLORER_TX_BASE_URL=https://www.explorer-testnet.me/tx
-ME_REWARD_CONTRACT_ADDRESS=<deployed CampaignRewardVault address>
+ME_REWARD_CONTRACT_ADDRESS=0x67ecf7bDCa9Fc466b24fb2444696a053a568672a
 ME_NATIVE_CURRENCY_NAME=MEC
 ME_NATIVE_CURRENCY_SYMBOL=MEC
 ME_NATIVE_CURRENCY_DECIMALS=18
 ME_TX_CONFIRMATIONS=1
 ```
 
-Deploy the contract (requires a funded deployer key from the ME faucet):
+Deploy the contract (already deployed on 2026-12-20 at `0x67ecf7bDCa9Fc466b24fb2444696a053a568672a`; deploy tx `0xf61534106f980b3dd24259d8fa433e25c4ebfa61b3c7f63c302999083920e372`, block `5939793`, runtime 3,228 B). Requires a funded deployer key from the ME faucet. Note: the ME Hub faucet requires the Bech32 `me1...` form of the same 20-byte account, not `0x...` (deployer `0x…A6D5` ↔ `me16djr4m3uht3jpvnn5vx33kl7t5230fk4fyqvuj`, merchant `0x…4683` ↔ `me1f8j2mpulgq93z2j2jpren05kqf8pw35rhjgryc`).
 
 ```powershell
 cd contracts
@@ -168,11 +169,18 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 - The explorer `https://www.explorer-testnet.me` is a single-page app without a public Blockscout-compatible API; verification therefore relies purely on JSON-RPC receipts/logs and the explorer is only used for deep links.
 - The faucet (`https://www.mec.me/en-US/faucet`) requires Cloudflare Turnstile plus email verification; we did **not** bypass it.
 
+**Live ME testnet completed on 2026-12-20** (`docs/acquisition/evidence/me-testnet-live-flow.md`):
+
+- User manually claimed MEC via the official Hub faucet using the `me1...` addresses; EVM RPC sees deployer 4 MEC / merchant 6 MEC and Hub REST sees the same balances (same 20-byte account).
+- `CampaignRewardVault` deployed at `0x67ecf7bDCa9Fc466b24fb2444696a053a568672a` (deploy tx `0xf615…e372`, status `0x1`, runtime 3,228 B).
+- Full product stack (uvicorn + worker + PostgreSQL @0015 + built SPA) pointed at the real ME RPC passed **34 / 34** checks: campaign draft/approval → `createCampaign` tx `0xc76a…b07a` → worker verified receipt + `CampaignCreated` → anonymous claim → confirm conversion → `settle` tx `0x9cbe…b1c2` → worker verified receipt + `RewardPaid` → `SETTLED`; promoter balance `+1 MEC`; `conversionUsed == true`; duplicate settlement `409`.
+- 9 real-browser screenshots of the live-testnet workspace and mobile public page: `docs/acquisition/evidence/screenshots-me-testnet/`.
+
 **Limitations / pending (not claimed as done):**
 
-- Live testnet contract deployment, `createCampaign` and `settle` transactions have **not** been broadcast on ME testnet yet: they are blocked on obtaining testnet MEC via the faucet (manual Turnstile + email step; official docs also list Discord/contacting the team) — or on a funded testnet key. The contract and the full verification pipeline were instead run end-to-end on a local Anvil chain with chain id 400 through the real HTTP server and worker (34/34 checks, see above), plus 29 Foundry tests, 14 backend e2e tests and 12 migration tests (33 acquisition tests total including 19 pure unit tests).
-- The development machine has no browser wallet extension, so the EIP-1193 signing path is verified by type-check/build, code review and the DOM-driven browser walkthrough of the workspace and public page — not yet by a live wallet recording. The exact calldata/value produced by the backend was signed and broadcast unchanged on the local Anvil chain.
-- `ACQUISITION_ENABLED` defaults to `false`; the hosted demo deployment is not yet published.
+- The live testnet transactions were signed with the project's local merchant test key via `cast send` on the exact `to/data/value` returned by the backend `prepare` endpoints, because this machine has no browser wallet extension. The EIP-1193 `window.ethereum` popup flow is covered by build/type-check/DOM tests and the local browser walkthrough, but not yet by a live wallet-extension recording.
+- `ACQUISITION_ENABLED` defaults to `false`; the hosted public demo deployment is not yet published (the live testnet flow ran on `127.0.0.1:7891`).
+- Final narrated English demo video and public repository/submission form are still pending.
 
 ---
 
@@ -201,7 +209,7 @@ zaozhanggui/
    ├─ demo-script.md                       demo video shot list
    ├─ submission-checklist.md              submission checklist & manual steps
    └─ evidence/
-      ├─ me-network-facts.md               ME testnet facts, official docs notes & faucet blocker
+      ├─ me-network-facts.md               ME testnet facts, official docs notes, faucet `me1...` mapping & live deploy tx
       ├─ me-testnet-readonly-probe.json    real ME RPC read-only probe via backend chain.py (no tx sent)
       ├─ secret-audit.md                  tracked-files + history secret scan results
       ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
