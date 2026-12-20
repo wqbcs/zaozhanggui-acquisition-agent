@@ -90,7 +90,7 @@ forge script script/Deploy.s.sol --rpc-url http://118.175.0.249:8545 `
 
 ## 5. 尚未完成（如实标注）
 
-- **浏览器 EIP-1193 钱包扩展的真实签名弹窗**：本机无浏览器钱包扩展；本轮使用项目测试钱包私钥通过 `cast send` 原样签名并广播后端生成的 `createCampaign` / `settle` calldata，链上结果与 Worker 核验均为真实 ME 测试网交易。钱包扩展路径仍由构建、类型检查与本地 DOM 测试覆盖，待有钱包扩展时补录签名录屏。
+- ~~**浏览器 EIP-1193 钱包扩展的真实签名弹窗**~~ ✅ Done 2026-12-20：已在独立 Chromium + MetaMask 13.61.1 扩展完成站点授权、添加/切换 ME 测试网（chainId 400）、`createCampaign` 与 `settle` 两笔交易的真实钱包弹窗确认，Worker 核验为 `CONFIRMED` / `SETTLED`；记录见 `metamask-live-flow.md`、`metamask-full-flow-evidence.json` 与 `screenshots-metamask/`（10 张）。说明：MetaMask 要求 HTTPS RPC，本轮用本地自签名 HTTPS 反向代理 `https://127.0.0.1:8548` 做本机演示，代理脚本与证书在仓库外。
 - **公网托管的在线 Demo 入口**：尚未部署公开服务器/容器；当前可通过本地栈复现（命令见 `harbor-submission.md`）。
 - **正式英文 Demo 视频**：尚未录制；`local-stack-walkthrough.mp4` 仅为本地静音走查，不是最终提交视频。
 - **公开仓库与提交表单**：本机无 git remote，待上传或提供源码压缩包后填写。

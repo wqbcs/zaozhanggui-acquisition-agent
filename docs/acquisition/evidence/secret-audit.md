@@ -28,3 +28,10 @@
 - `scripts/local_anvil_full_flow_smoke.py` 中的默认 `MERCHANT_KEY` 仍为 Anvil 公开测试密钥（仅本地临时链使用）；ME 测试网交易通过 `ACQ_DEMO_MERCHANT_KEY` 环境变量注入，不落盘。
 - 新增 `docs/acquisition/evidence/screenshots-me-testnet/` 9 张真实测试网活动截图，仅含页面上的公开合约短地址、交易短哈希、演示店名与测试钱包短地址，无私钥/助记词/邮箱/验证码。
 - 敏感模式复扫：新增文本中的 64 位十六进制串均为公开交易哈希/事件 campaign key/转化哈希；未发现真实私钥或凭据。
+
+## 2026-12-20 MetaMask 真机演示增量审计
+
+- MetaMask 新测试账户的**助记词、本地密码、profile 目录**只存仓库外 `.local-testnet/`（`mm-wallet.json`、`mm-password.txt`、`mm-profile-cdp2/`），未打印到对话/日志、未写入任何跟踪文件；文档只出现其公开地址 `0x51f9cda8cc77703ce89e5ddf9c6086267929846e`。
+- 本地自签名 HTTPS RPC 代理脚本、证书私钥（`.local-testnet/tls/key.pem`、`https_proxy.py`、`gen_cert.py`）均在仓库外，未跟踪、未打包；它们只用于回环地址演示，非生产凭据。
+- 新增 `metamask-live-flow.md`、`metamask-full-flow-evidence.json`、`screenshots-metamask/` 仅含公开链上交易哈希/回执/区块/余额、公开测试钱包地址、演示活动与公开页 URL、MetaMask 弹窗与界面截图；无用户真实 PII、无私钥/助记词/邮箱验证码。
+- 复扫确认 `zaozhanggui` 仓库内未出现 MetaMask 助记词/密码字样或自签名证书私钥；提交压缩包仅基于 git 跟踪文件生成，不包含 `.local-testnet/`。

@@ -101,6 +101,19 @@ test('walletErrorCode 仅返回数值错误码，friendlyError 透传普通错�
   assert.equal(acq.walletErrorCode({ code: '4001' }), undefined);
   assert.equal(acq.walletErrorCode(null), undefined);
   assert.equal(acq.friendlyError(new Error('钱包未返回有效的交易哈希')), '钱包未返回有效的交易哈希');
+  assert.equal(acq.friendlyError({ message: 'provider plain error' }), 'provider plain error');
   assert.equal(acq.friendlyError('oops'), '操作未完成，请重试。');
   assert.equal(acq.errorCodeOf(new Error('x')), undefined);
+});
+
+test('friendlyError 将 MetaMask 兼容性错误码映射为可操作的中文提示', () => {
+  const unauthorized = Object.assign(new Error('The requested account and/or method has not been authorized by the user.'), { code: 4100 });
+  assert.match(acq.friendlyError(unauthorized), /重新连接钱包/);
+  assert.match(acq.friendlyError({ code: 4100 }), /未授权当前站点/);
+  assert.match(acq.friendlyError({ code: 4001 }), /取消钱包操作/);
+  assert.match(acq.friendlyError({ code: 4902 }), /尚未添加 ME 测试网/);
+  assert.match(
+    acq.friendlyError({ code: -32602, message: "Expected an array with at least one valid string HTTPS url 'rpcUrls'" }),
+    /HTTPS RPC/,
+  );
 });

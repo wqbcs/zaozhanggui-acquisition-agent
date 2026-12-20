@@ -306,7 +306,21 @@ export function friendlyError(error: unknown): string {
     if (error.code === 'ME_TX_EVENT_MISMATCH') return error.message;
     return error.message || '操作未完成，请重试。';
   }
-  return error instanceof Error ? error.message : '操作未完成，请重试。';
+  const code = walletErrorCode(error);
+  if (code === 4001) return '你已取消钱包操作，交易未提交；可稍后重试。';
+  if (code === 4100) return '钱包未授权当前站点使用该账户。请点击「重新连接钱包」，在钱包弹窗中批准连接后再试。';
+  if (code === 4902) return '钱包尚未添加 ME 测试网，请点击「切换到 ME Network Testnet」完成网络添加后再试。';
+  if (code === -32602) {
+    const rawMessage = error && typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string'
+      ? (error as { message: string }).message
+      : '';
+    if (/https|rpcUrls/i.test(rawMessage)) return '当前钱包要求 HTTPS RPC 地址，无法添加网络。请让服务端配置 HTTPS 的 ME 测试网公开 RPC 后重试。';
+  }
+  if (error instanceof Error && error.message.trim()) return error.message;
+  if (error && typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string' && (error as { message: string }).message.trim()) {
+    return (error as { message: string }).message;
+  }
+  return '操作未完成，请重试。';
 }
 
 export function publicTokenFromPath(pathname: string): string | null {

@@ -176,10 +176,16 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 - Full product stack (uvicorn + worker + PostgreSQL @0015 + built SPA) pointed at the real ME RPC passed **34 / 34** checks: campaign draft/approval → `createCampaign` tx `0xc76a…b07a` → worker verified receipt + `CampaignCreated` → anonymous claim → confirm conversion → `settle` tx `0x9cbe…b1c2` → worker verified receipt + `RewardPaid` → `SETTLED`; promoter balance `+1 MEC`; `conversionUsed == true`; duplicate settlement `409`.
 - 9 real-browser screenshots of the live-testnet workspace and mobile public page: `docs/acquisition/evidence/screenshots-me-testnet/`.
 
+**Live MetaMask EIP-1193 browser-wallet signing completed on 2026-12-20** (`docs/acquisition/evidence/metamask-live-flow.md`):
+
+- In a dedicated Chromium profile with the MetaMask `13.61.1` browser extension (`0x51f9…9846e`), the merchant connected the site, added/switched to ME Network Testnet (chain id 400), and confirmed both `createCampaign` (0.1 MEC) and `settle` transactions in real MetaMask notification popups — no `cast send` proxy signing.
+- Budget tx `0x90769b2fd0c36f80c5ea5ee3ee6c0539a6780e49c86ef30bf07b92da1e724d21` (block 5940354, gas 116069, status `0x1`); settlement tx `0x7b890cf7fbf39885dc28425ef2f7db6c02dfa1fe2991270248ce5133a27cecd8` (block 5940382, gas 77955, status `0x1`). Worker verified `CONFIRMED` / `SETTLED`; promoter balance increased by `0.1 MEC` to `1.1 MEC`; `conversionUsed == true`.
+- Evidence includes `metamask-full-flow-evidence.json` and 10 screenshots in `docs/acquisition/evidence/screenshots-metamask/` (MetaMask account/network, both confirmation popups, settled workspace, mobile public claim).
+- MetaMask rejects HTTP RPC URLs in `wallet_addEthereumChain` (`-32602`), so this local demo pointed the wallet at a loopback self-signed HTTPS reverse proxy (`https://127.0.0.1:8548` → ME testnet RPC) with the test Chromium launched using `--ignore-certificate-errors`. The proxy/certificate and wallet secrets live outside the repository; a public deployment should expose a proper HTTPS RPC endpoint.
+
 **Limitations / pending (not claimed as done):**
 
-- The live testnet transactions were signed with the project's local merchant test key via `cast send` on the exact `to/data/value` returned by the backend `prepare` endpoints, because this machine has no browser wallet extension. The EIP-1193 `window.ethereum` popup flow is covered by build/type-check/DOM tests and the local browser walkthrough, but not yet by a live wallet-extension recording.
-- `ACQUISITION_ENABLED` defaults to `false`; the hosted public demo deployment is not yet published (the live testnet flow ran on `127.0.0.1:7891`).
+- The hosted public demo deployment is not yet published (the live testnet + MetaMask flow ran on `127.0.0.1:7891`), and the formal narrated English demo video is not yet recorded. The wallet-extension flow is proven by live transactions and popup screenshots; a video recording is still pending.
 - Final narrated English demo video and public repository/submission form are still pending.
 
 ---

@@ -8,9 +8,10 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+from pydantic import SecretStr
+
 from app.acquisition import chain
 from app.acquisition.keccak import keccak256
-from pydantic import SecretStr
 
 CONTRACT = "0x5fbdb2315678afecb367f032d93f642f64180aa3"
 WALLET = "0xd3643aee3cbae320b273a30d18dbfe5d1517a6d5"
