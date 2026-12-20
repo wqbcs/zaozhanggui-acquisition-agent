@@ -5,6 +5,7 @@ session advisory lock survives transaction commits and is released on process ex
 """
 import base64
 import binascii
+import logging
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -30,6 +31,7 @@ from .analysis import AnalysisUncertain
 
 
 LOCK_ID = 831702617641
+logger = logging.getLogger(__name__)
 CATEGORY_ORDER = {"dish": 0, "making": 1, "store": 2, "person": 3}
 
 
@@ -320,9 +322,9 @@ def main():
                 with SessionLocal() as session:
                     runtime = runtime_settings(session, base_settings)
                 process_one(SessionLocal, runtime)
-            except Exception:
-                # No provider body, URLs or credentials are logged.
-                pass
+            except Exception as exc:
+                # Log only the exception class: no provider body, URLs or credentials.
+                logger.error("media worker tick failed: %s", type(exc).__name__)
             stopped.wait(5)  # documented polling cadence, concurrency exactly one
     finally:
         stopped.set()
