@@ -14,7 +14,7 @@ interface Actions {
   onReport: (report: Report) => void;
 }
 
-function BusinessCard({ card, busy, onConfirm, onChoose, onDraft, onReport }: Actions & { card: ChatCard }) {
+function BusinessCard({ card, busy, onConfirm, onChoose, onDraft, onReport, hideMode = false }: Actions & { card: ChatCard; hideMode?: boolean }) {
   const data = card.data ?? {};
   if (card.type === 'action') {
     const expiry = typeof data.expires_at === 'string' ? Date.parse(data.expires_at) : NaN;
@@ -31,7 +31,7 @@ function BusinessCard({ card, busy, onConfirm, onChoose, onDraft, onReport }: Ac
   if (card.type === 'report') {
     const report = (data.report ?? data) as unknown as Report;
     if (!report.metrics) return <section className="chat-business-card"><h3>{card.title ?? '经营数据'}</h3><p>当前没有可展示的日报。</p></section>;
-    return <section className="chat-business-card"><h3><Icon name="chart" size={17} />{card.title ?? '经营日报'}</h3><p className="chat-card-meta">{report.business_date} · {platformLabel(report.platform)} · {modeLabel(report.mode)} · {qualityLabel(report.quality)}</p><dl className="chat-metrics">{[
+    return <section className="chat-business-card"><h3><Icon name="chart" size={17} />{card.title ?? '经营日报'}</h3><p className="chat-card-meta">{report.business_date} · {platformLabel(report.platform)}{hideMode ? '' : ` · ${modeLabel(report.mode)}`} · {qualityLabel(report.quality)}</p><dl className="chat-metrics">{[
       ['paid_sales_fen', '支付销售额', true], ['paid_order_count', '支付订单数', false], ['effective_verification_amount_fen', '有效核销金额', true],
     ].map(([key, label, amount]) => { const metric = report.metrics[String(key)]; return <div key={String(key)}><dt>{String(label)}</dt><dd>{metric?.value == null ? '暂不可用' : amount ? `¥${money(metric.value)}` : String(metric.value)}<small>{qualityLabel(metric?.quality)}</small></dd></div>; })}</dl>
       <button className="text-button" onClick={() => onReport(report)}>查看这份日报依据<Icon name="arrow" size={15} /></button></section>;
@@ -60,15 +60,15 @@ function Preview({ value }: { value: Record<string, unknown> }) {
   return <dl className="chat-preview">{Object.entries(fields).filter(([key]) => key in value).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{key.endsWith('_fen') ? `¥${money(Number(value[key]))}` : key.endsWith('_bps') ? margin(Number(value[key])) : typeof value[key] === 'boolean' ? value[key] ? '是' : '否' : String(value[key])}</dd></div>)}{Array.isArray(value.contents) && (value.contents as { name: string; quantity: number; unit_ingredient_cost_fen: number }[]).map((item, index) => <div key={`item-${index}`}><dt>{item.name} × {item.quantity}</dt><dd>单份成本 ¥{money(item.unit_ingredient_cost_fen)}</dd></div>)}</dl>;
 }
 
-export function ChatMessageView({ message, ...actions }: Actions & { message: ChatMessage }) {
+export function ChatMessageView({ message, hideMode = false, ...actions }: Actions & { message: ChatMessage; hideMode?: boolean }) {
   const pending = chatPending(message);
   const fallback = /rule|regex|fallback/i.test(message.execution_mode ?? '');
   return <article className={`chat-message chat-message-${message.role}`} aria-label={message.role === 'user' ? '我的消息' : '小灶回复'}>
     <div className="chat-message-avatar"><Icon name={message.role === 'user' ? 'home' : 'leaf'} size={20} /></div>
-    <div className="chat-message-body"><div className="chat-message-byline"><strong>{message.role === 'user' ? '掌柜' : '小灶'}</strong><time>{dateTime(message.created_at)}</time><span>{platformLabel(message.platform)} · {modeLabel(message.mode)}</span></div>
+    <div className="chat-message-body"><div className="chat-message-byline"><strong>{message.role === 'user' ? '掌柜' : '小灶'}</strong><time>{dateTime(message.created_at)}</time><span>{platformLabel(message.platform)}{hideMode ? '' : ` · ${modeLabel(message.mode)}`}</span></div>
       <div className="chat-message-text">{message.text}</div>
       {pending && <div className="chat-progress" role="status"><span className="spinner" />{message.status === 'queued' ? '已接收，等待后台执行' : message.status === 'waiting' ? '等待经营任务完成' : '正在处理，请稍候'}</div>}
-      {(message.cards ?? []).map((card, index) => <BusinessCard {...actions} busy={actions.busy || pending} card={card} key={`${card.type}-${index}`} />)}
+      {(message.cards ?? []).map((card, index) => <BusinessCard {...actions} busy={actions.busy || pending} card={card} hideMode={hideMode} key={`${card.type}-${index}`} />)}
       {message.role === 'assistant' && !pending && <div className="chat-execution-mode"><Icon name="shield" size={13} />{fallback ? '规则兜底' : message.execution_mode ? '模型处理' : '业务结果'}{message.fallback_reason && <span> · {message.fallback_reason}</span>}{['failed', 'blocked', 'timed_out'].includes(message.status) && <span> · {statusLabel(message.status)}</span>}</div>}
     </div>
   </article>;
