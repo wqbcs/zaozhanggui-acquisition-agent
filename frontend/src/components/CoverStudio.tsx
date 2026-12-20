@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Icon } from './Icon';
 import type { MediaCopy, MediaWork } from '../media';
-import { canvasTextInset, fitCanvasText } from '../lib/coverText';
+import { canvasTextInset, fitSingleLine, layoutCoverFrame, layoutCoverText, planCoverDecor, type CoverBand, type CoverDecorPlan, type CoverFrameLayout } from '../lib/coverText';
 import { analyzeReference, type ReferenceBlueprint } from '../lib/coverAnalysis';
 import { cutoutImage } from '../lib/cutout';
 
@@ -87,7 +87,6 @@ function fitContain(context: CanvasRenderingContext2D, image: HTMLImageElement, 
 function roundRect(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) {
   context.beginPath(); context.roundRect(x, y, width, height, radius);
 }
-const bandRatio = (band: 'top' | 'middle' | 'bottom', height: number) => band === 'top' ? .13 : band === 'middle' ? .42 : .58;
 
 export function CoverStudio({ copy, onCopyChange, onGenerated }: { copy: MediaCopy; onCopyChange: (next: MediaCopy) => void; onGenerated: (work: MediaWork) => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -140,6 +139,10 @@ export function CoverStudio({ copy, onCopyChange, onGenerated }: { copy: MediaCo
     context.clearRect(0, 0, width, height);
     const scale = width / 900;
     const pad = Math.round(Math.max(28, Math.min(72, width * .065)));
+    const band = activeBlueprint?.title_band ?? templateBand[template];
+    const align = activeBlueprint?.title_align ?? templateAlign[template];
+    const frame = layoutCoverFrame({ width, height, pad, scale, band });
+    const decor = planCoverDecor({ template, frame, band, scale, width, pad });
     if (background) {
       try {
         const image = await loadImage(background.url);
@@ -147,8 +150,8 @@ export function CoverStudio({ copy, onCopyChange, onGenerated }: { copy: MediaCo
         const alpha = (activeBlueprint?.overlay_alpha ?? (colors.dark ? 34 : 16)) / 100;
         context.fillStyle = colors.dark ? `rgba(12,16,14,${alpha})` : `rgba(255,248,239,${alpha * .5})`;
         context.fillRect(0, 0, width, height);
-      } catch { drawBackdrop(context, width, height, pad, colors, template); }
-    } else drawBackdrop(context, width, height, pad, colors, template);
+      } catch { drawBackdrop(context, width, height, pad, colors, template, decor); }
+    } else drawBackdrop(context, width, height, pad, colors, template, decor);
     const side = activeBlueprint?.subject_side;
     const image = subjectUrl ? await loadImage(subjectUrl).catch(() => null) : null;
     if (image) {
@@ -167,13 +170,12 @@ export function CoverStudio({ copy, onCopyChange, onGenerated }: { copy: MediaCo
       if (template === 'collage' || template === 'sticker' || template === 'market') { context.fillStyle = colors.accent; context.globalAlpha = .9; context.fillRect(imageX - 12 * scale, imageY + 20 * scale, 6 * scale, imageHeight * .7); context.globalAlpha = 1; }
     }
     drawTypography(context, { width, height, pad, scale, colors, template,
-      band: activeBlueprint?.title_band ?? templateBand[template],
-      align: activeBlueprint?.title_align ?? templateAlign[template],
-      ink: activeBlueprint?.text_color ?? (colors.dark ? '#fff9e9' : '#1d2822'), family: selectedFont.family, text: copy });
-    decorate(context, { width, height, pad, scale, colors, template, family: selectedFont.family, align: activeBlueprint?.title_align ?? templateAlign[template], band: activeBlueprint?.title_band ?? templateBand[template], price: copy.price_text });
+      band, align,
+      ink: activeBlueprint?.text_color ?? (colors.dark ? '#fff9e9' : '#1d2822'), family: selectedFont.family, text: copy, frame, decor });
+    decorate(context, { width, height, pad, scale, colors, template, family: selectedFont.family, align, band, price: copy.price_text, frame, decor });
     setResultUrl(canvas.toDataURL('image/png'));
   }
-  function drawBackdrop(context: CanvasRenderingContext2D, width: number, height: number, pad: number, colors: Palette, mode: CoverTemplate) {
+  function drawBackdrop(context: CanvasRenderingContext2D, width: number, height: number, pad: number, colors: Palette, mode: CoverTemplate, decor: CoverDecorPlan) {
     const gradient = context.createLinearGradient(0, 0, width, height);
     if (mode === 'neon' || mode === 'midnight') { gradient.addColorStop(0, colors.paper); gradient.addColorStop(1, '#2a2135'); }
     else if (mode === 'spicy') { gradient.addColorStop(0, '#a8241b'); gradient.addColorStop(1, colors.paper); }
@@ -181,75 +183,158 @@ export function CoverStudio({ copy, onCopyChange, onGenerated }: { copy: MediaCo
     context.fillStyle = gradient; context.fillRect(0, 0, width, height);
     if (mode === 'market') { context.fillStyle = colors.accent; context.globalAlpha = .35; for (let y = 0; y < height; y += 7 * (width / 900)) context.fillRect(0, y, width, 1.4 * (width / 900)); context.globalAlpha = 1; }
     else if (mode === 'handwritten') { context.strokeStyle = 'rgba(120,110,80,.28)'; context.lineWidth = 1.6 * (width / 900); for (let y = height * .22; y < height * .95; y += 46 * (width / 900)) { context.beginPath(); context.moveTo(pad * .6, y); context.lineTo(width - pad * .6, y); context.stroke(); } }
-    else if (mode === 'fresh') { context.fillStyle = colors.accent; context.globalAlpha = .4; context.beginPath(); context.arc(width * .82, height * .16, width * .22, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; }
+    else if (mode === 'fresh') {
+      const radius = Math.min(width * .22, height * .3); const cx = Math.min(width * .82, width - radius); const cy = Math.max(radius, height * .16);
+      context.fillStyle = colors.accent; context.globalAlpha = .4; context.beginPath(); context.arc(cx, cy, radius, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1;
+    }
     else { context.globalAlpha = colors.dark ? .15 : .09; context.strokeStyle = colors.accent; context.lineWidth = Math.max(2, width / 200); for (let x = -height; x < width + height; x += width / 8) { context.beginPath(); context.moveTo(x, 0); context.lineTo(x + height, height); context.stroke(); } context.globalAlpha = 1; }
-    if (mode === 'midnight') { context.fillStyle = '#0b1420'; context.fillRect(0, 0, width, height * .09); context.fillRect(0, height * .91, width, height * .09); }
+    if (mode === 'midnight') { const bar = Math.min(height * .09, pad * .8); context.fillStyle = '#0b1420'; context.fillRect(0, 0, width, bar); context.fillRect(0, height - bar, width, bar); }
     if (mode === 'spicy') { context.strokeStyle = colors.accent; context.lineWidth = 3 * (width / 900); roundRect(context, pad * .5, pad * .5, width - pad, height - pad, 8); context.stroke(); }
+    if (decor.afternoonBlob) { const blob = decor.afternoonBlob; context.fillStyle = colors.accent; context.globalAlpha = .55; context.beginPath(); context.arc(blob.cx, blob.cy, blob.r, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; }
   }
-  function drawTypography(context: CanvasRenderingContext2D, options: { width: number; height: number; pad: number; scale: number; colors: Palette; template: CoverTemplate; band: 'top' | 'middle' | 'bottom'; align: Align; ink: string; family: string; text: MediaCopy }) {
-    const { width, height, pad, scale, colors, template: mode, band, align, ink, family, text } = options;
+  function drawTypography(context: CanvasRenderingContext2D, options: { width: number; height: number; pad: number; scale: number; colors: Palette; template: CoverTemplate; band: CoverBand; align: Align; ink: string; family: string; text: MediaCopy; frame: CoverFrameLayout; decor: CoverDecorPlan }) {
+    const { width, height, scale, colors, template: mode, band, align, ink, family, text, frame, decor } = options;
     const wide = selectedPlatform.id === 'bilibili' || selectedPlatform.id === 'dianping' || selectedPlatform.id === 'wechat';
     const baseSize = Math.round(Math.min(width * (wide ? .075 : .105), height * (wide ? .13 : .072)));
-    const maxWidth = width - pad * 2;
+    const usableLeft = frame.content.left;
+    const usableRight = frame.content.right - decor.clearanceRight;
+    const maxWidth = Math.max(40, usableRight - usableLeft);
     const title = text.title || '今天吃点好的';
-    const layout = fitCanvasText(context, title, maxWidth, wide ? 2 : 3, baseSize, mode === 'spicy' || mode === 'neon' ? 900 : 800, family);
-    const startY = Math.round(bandRatio(band, height));
-    let y = startY;
+    const description = text.selling_points || '现点现做 · 热气上桌 · 一口就记住';
+    const titleWeight = mode === 'spicy' || mode === 'neon' ? 900 : 800;
+    const layout = layoutCoverText(context, {
+      title, description, maxWidth,
+      boxTop: frame.textBox.top, boxBottom: frame.textBox.bottom, band,
+      titleSize: baseSize, titleMaxLines: wide ? 2 : 3, titleWeight,
+      descSize: 24 * scale, descMaxLines: 2, descWeight: 500, family,
+    });
     context.textBaseline = 'top';
     context.textAlign = align === 'center' ? 'center' : align === 'right' ? 'right' : 'left';
-    const anchorX = align === 'center' ? width / 2 : align === 'right' ? width - pad : pad;
+    const anchorX = align === 'center' ? (usableLeft + usableRight) / 2 : align === 'right' ? usableRight : usableLeft;
     if (mode === 'neon') { context.shadowColor = colors.accent; context.shadowBlur = 22 * scale; }
     if (mode === 'midnight') { context.shadowColor = 'rgba(224,180,99,.55)'; context.shadowBlur = 18 * scale; }
-    if (mode === 'sticker' || mode === 'market') { context.lineWidth = Math.max(3, baseSize * .06); context.strokeStyle = colors.dark ? '#101613' : '#fffdf5'; context.lineJoin = 'round'; }
-    layout.lines.forEach(line => {
+    context.font = `${titleWeight} ${layout.title.fontSize}px ${family}`;
+    if (mode === 'sticker' || mode === 'market') { context.lineWidth = Math.max(3, layout.title.fontSize * .06); context.strokeStyle = colors.dark ? '#101613' : '#fffdf5'; context.lineJoin = 'round'; }
+    layout.title.lines.forEach((line, index) => {
+      const y = layout.title.top + index * layout.title.lineHeight;
       const x = align === 'left' ? anchorX + canvasTextInset(context, line) : anchorX;
       if (mode === 'sticker' || mode === 'market') context.strokeText(line, x, y);
       context.fillStyle = ink; context.fillText(line, x, y);
-      y += layout.fontSize * 1.04;
     });
     context.shadowBlur = 0;
-    if (mode === 'spicy') { context.fillStyle = colors.accent; context.fillRect(align === 'left' ? pad : width / 2 - 60 * scale, y + 6 * scale, Math.min(maxWidth, 120 * scale), 5 * scale); }
-    const description = text.selling_points || '现点现做 · 热气上桌 · 一口就记住';
-    const descriptionLayout = fitCanvasText(context, description, Math.min(maxWidth, width * .8), 2, 24 * scale, 500, family);
-    context.fillStyle = colors.dark ? 'rgba(233,240,224,.86)' : 'rgba(60,74,64,.82)';
-    descriptionLayout.lines.forEach((line, index) => context.fillText(line, align === 'left' ? anchorX + canvasTextInset(context, line) : anchorX, y + 18 * scale + index * descriptionLayout.fontSize * 1.42));
-  }
-  function decorate(context: CanvasRenderingContext2D, options: { width: number; height: number; pad: number; scale: number; colors: Palette; template: CoverTemplate; family: string; align: Align; band: 'top' | 'middle' | 'bottom'; price: string }) {
-    const { width, height, pad, scale, colors, template: mode, family, band, price } = options;
-    const tagY = band === 'bottom' ? height * .12 : height - pad * 1.3;
-    context.textBaseline = 'top'; context.textAlign = 'left';
-    context.font = `700 ${Math.round(19 * scale)}px ${family}`;
-    const tag = mode === 'market' ? '今日市集' : mode === 'fresh' ? '新鲜现做' : mode === 'midnight' ? '夜宵营业中' : mode === 'afternoon' ? '下午茶时间' : selectedPlatform.id === 'xhs' ? '小店今日份' : '本地好味道';
-    context.fillStyle = colors.main;
-    const tagWidth = 34 * scale + context.measureText(tag).width;
-    roundRect(context, pad, tagY, tagWidth, 44 * scale, 22 * scale); context.fill();
-    context.fillStyle = colors.dark ? '#121815' : '#fffaf0'; context.fillText(tag, pad + 17 * scale, tagY + 11 * scale);
-    if (price) {
+    if (mode === 'spicy') {
+      const barWidth = Math.min(maxWidth, 120 * scale);
       context.fillStyle = colors.accent;
-      const priceText = price.slice(0, 15);
-      context.font = `800 ${Math.round(24 * scale)}px ${family}`;
-      const priceWidth = 36 * scale + context.measureText(priceText).width;
-      roundRect(context, width - pad - priceWidth, tagY - 3 * scale, priceWidth, 50 * scale, 25 * scale); context.fill();
-      context.fillStyle = colors.dark ? '#171d19' : '#33261c'; context.fillText(priceText, width - pad - priceWidth + 18 * scale, tagY + 10 * scale);
+      context.fillRect(align === 'left' ? anchorX : align === 'right' ? anchorX - barWidth : anchorX - barWidth / 2, layout.title.top + layout.title.height + 2 * scale, barWidth, 5 * scale);
     }
-    context.font = `600 ${Math.round(16 * scale)}px ${family}`; context.fillStyle = colors.dark ? 'rgba(255,249,233,.6)' : 'rgba(60,74,64,.55)';
-    context.fillText('XIAOZAO / FOOD NOTE', pad, height - pad * .62);
-    const topDecor = band === 'bottom';
-    switch (mode) {
-      case 'editorial': context.fillStyle = colors.accent; context.beginPath(); context.arc(width - pad * .9, pad * 1.1, 40 * scale, 0, Math.PI * 2); context.fill(); context.fillStyle = '#1d2822'; context.font = `900 ${Math.round(17 * scale)}px ${family}`; context.fillText('好吃', width - pad * .9 - 17 * scale, pad * 1.1 - 9 * scale); break;
-      case 'collage': context.save(); context.translate(width - pad * 1.3, height * .18); context.rotate(-.12); context.fillStyle = '#fffdf5'; context.shadowColor = 'rgba(0,0,0,.14)'; context.shadowBlur = 10 * scale; roundRect(context, -100 * scale, -40 * scale, 200 * scale, 80 * scale, 4 * scale); context.fill(); context.shadowBlur = 0; context.fillStyle = colors.main; context.font = `800 ${Math.round(23 * scale)}px ${family}`; context.fillText('今日开饭！', -76 * scale, -12 * scale); context.restore();
-        context.fillStyle = 'rgba(255,255,255,.5)'; context.save(); context.translate(pad, height * .62); context.rotate(-.06); context.fillRect(0, 0, 120 * scale, 22 * scale); context.restore(); break;
-      case 'minimal': context.strokeStyle = colors.main; context.lineWidth = 2 * scale; roundRect(context, pad * .55, pad * .55, width - pad * 1.1, height - pad * 1.1, 4); context.stroke(); break;
-      case 'sticker': context.fillStyle = colors.accent; context.beginPath(); for (let index = 0; index < 16; index += 1) { const angle = (index / 16) * Math.PI * 2; const radius = (index % 2 ? 78 : 56) * scale; const x = width - pad * 1.1 + Math.cos(angle) * radius; const y = (topDecor ? height - pad * 1.2 : pad * 1.2) + Math.sin(angle) * radius; context.lineTo(x, y); } context.closePath(); context.fill(); context.fillStyle = '#2a201a'; context.font = `900 ${Math.round(20 * scale)}px ${family}`; context.textAlign = 'center'; context.fillText('人气', width - pad * 1.1, (topDecor ? height - pad * 1.2 : pad * 1.2) - 10 * scale); context.textAlign = 'left'; break;
-      case 'contrast': context.strokeStyle = colors.main; context.lineWidth = 2 * scale; roundRect(context, pad * .5, pad * .5, width - pad, height - pad, 2); context.stroke(); context.lineWidth = .8 * scale; roundRect(context, pad * .72, pad * .72, width - pad * 1.44, height - pad * 1.44, 2); context.stroke(); break;
-      case 'afternoon': context.fillStyle = colors.accent; context.globalAlpha = .55; context.beginPath(); context.arc(width * .18, height * .84, width * .26, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; break;
-      case 'spicy': context.save(); context.translate(width - pad, height * .16); context.rotate(Math.PI / 4); context.fillStyle = '#ffe7c9'; context.fillRect(-34 * scale, -34 * scale, 68 * scale, 68 * scale); context.fillStyle = '#a8241b'; context.font = `900 ${Math.round(30 * scale)}px ${family}`; context.textAlign = 'center'; context.fillText('辣', 0, -16 * scale); context.restore(); context.textAlign = 'left'; break;
-      case 'fresh': context.strokeStyle = colors.main; context.lineWidth = 6 * scale; context.beginPath(); context.moveTo(pad, height * .5); context.bezierCurveTo(width * .2, height * .47, width * .3, height * .53, pad + 150 * scale, height * .5); context.stroke(); context.fillStyle = colors.accent; context.globalAlpha = .8; context.beginPath(); context.ellipse(width - pad * 1.2, height * .8, 34 * scale, 15 * scale, -.5, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; break;
-      case 'midnight': context.fillStyle = colors.main; context.globalAlpha = .18; context.beginPath(); context.arc(width - pad * 1.1, height * .2, 46 * scale, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; break;
-      case 'market': context.fillStyle = colors.main; for (let index = 0; index < 8; index += 1) { const step = width / 8; context.beginPath(); context.arc(step * index + step / 2, 0, step / 2, 0, Math.PI); context.fill(); } context.save(); context.translate(width - pad * 1.15, height * .78); context.rotate(-.14); context.strokeStyle = colors.main; context.lineWidth = 3 * scale; context.strokeRect(-46 * scale, -46 * scale, 92 * scale, 92 * scale); context.fillStyle = colors.main; context.font = `900 ${Math.round(22 * scale)}px ${family}`; context.textAlign = 'center'; context.fillText('现做', 0, -18 * scale); context.fillText('热卖', 0, 12 * scale); context.restore(); context.textAlign = 'left'; break;
-      case 'handwritten': context.strokeStyle = colors.main; context.lineWidth = 4 * scale; context.beginPath(); context.moveTo(pad, height * .5); context.quadraticCurveTo(pad + 60 * scale, height * .48, pad + 120 * scale, height * .5); context.quadraticCurveTo(pad + 170 * scale, height * .52, pad + 210 * scale, height * .495); context.stroke(); context.fillStyle = 'rgba(255,255,255,.55)'; context.save(); context.translate(width - pad * 1.6, pad * .4); context.rotate(.18); context.fillRect(0, 0, 26 * scale, 80 * scale); context.restore(); break;
-      default: break;
+    context.font = `500 ${layout.description.fontSize}px ${family}`;
+    context.fillStyle = colors.dark ? 'rgba(233,240,224,.86)' : 'rgba(60,74,64,.82)';
+    layout.description.lines.forEach((line, index) => {
+      const y = layout.description.top + index * layout.description.lineHeight;
+      const x = align === 'left' ? anchorX + canvasTextInset(context, line) : anchorX;
+      context.fillText(line, x, y);
+    });
+  }
+  function decorate(context: CanvasRenderingContext2D, options: { width: number; height: number; pad: number; scale: number; colors: Palette; template: CoverTemplate; family: string; align: Align; band: CoverBand; price: string; frame: CoverFrameLayout; decor: CoverDecorPlan }) {
+    const { width, height, scale, colors, template: mode, family, price, frame, decor } = options;
+    const s = scale;
+    const content = frame.content;
+    const contentWidth = content.right - content.left;
+    const rowTop = frame.tagRow.top;
+    const rowHeight = frame.tagRow.height;
+    const tagHeight = frame.tagHeight;
+    const tagTop = rowTop + (rowHeight - tagHeight) / 2;
+    context.textAlign = 'left'; context.textBaseline = 'middle';
+    const tagLabel = mode === 'market' ? '今日市集' : mode === 'fresh' ? '新鲜现做' : mode === 'midnight' ? '夜宵营业中' : mode === 'afternoon' ? '下午茶时间' : selectedPlatform.id === 'xhs' ? '小店今日份' : '本地好味道';
+    const tagText = fitSingleLine(context, tagLabel, { maxWidth: Math.max(20 * s, contentWidth * .4 - 34 * s), fontSize: 19 * s, weight: 700, family });
+    const tagWidth = Math.min(contentWidth * .4, 34 * s + tagText.width);
+    context.fillStyle = colors.main;
+    roundRect(context, content.left, tagTop, tagWidth, tagHeight, tagHeight / 2); context.fill();
+    context.fillStyle = colors.dark ? '#121815' : '#fffaf0';
+    context.font = `700 ${tagText.fontSize}px ${family}`;
+    context.fillText(tagText.text, content.left + 17 * s, tagTop + tagHeight / 2 + 1);
+    const trimmedPrice = price.replace(/\s+/g, ' ').trim();
+    if (trimmedPrice) {
+      const maxPill = Math.max(40 * s, Math.min(contentWidth * .55, contentWidth - tagWidth - frame.gap));
+      const priceText = fitSingleLine(context, trimmedPrice, { maxWidth: Math.max(20 * s, maxPill - 36 * s), fontSize: 24 * s, weight: 800, family });
+      if (priceText.text) {
+        const priceWidth = Math.min(maxPill, priceText.width + 36 * s);
+        const priceX = content.right - priceWidth;
+        context.fillStyle = colors.accent;
+        roundRect(context, priceX, rowTop, priceWidth, rowHeight, rowHeight / 2); context.fill();
+        context.fillStyle = colors.dark ? '#171d19' : '#33261c';
+        context.font = `800 ${priceText.fontSize}px ${family}`;
+        context.fillText(priceText.text, priceX + 18 * s, rowTop + rowHeight / 2 + 1);
+      }
     }
+    const footer = fitSingleLine(context, 'XIAOZAO / FOOD NOTE', { maxWidth: contentWidth * .95, fontSize: frame.footerFontSize, weight: 600, family, minFontSize: 9 });
+    context.font = `600 ${footer.fontSize}px ${family}`;
+    context.fillStyle = colors.dark ? 'rgba(255,249,233,.6)' : 'rgba(60,74,64,.55)';
+    context.fillText(footer.text, content.left, frame.footerY + frame.footerHeight / 2);
+    const badgeText = (value: string, x: number, y: number, size: number, maxWidth: number, color: string, weight = 900) => {
+      const fitted = fitSingleLine(context, value, { maxWidth, fontSize: size, weight, family, minFontSize: 9 });
+      if (!fitted.text) return;
+      context.font = `${weight} ${fitted.fontSize}px ${family}`;
+      context.fillStyle = color; context.textAlign = 'center'; context.textBaseline = 'middle';
+      context.fillText(fitted.text, x, y);
+      context.textAlign = 'left';
+    };
+    if (mode === 'minimal') { context.strokeStyle = colors.main; context.lineWidth = 2 * s; roundRect(context, options.pad * .55, options.pad * .55, width - options.pad * 1.1, height - options.pad * 1.1, 4); context.stroke(); }
+    if (mode === 'contrast') {
+      context.strokeStyle = colors.main; context.lineWidth = 2 * s; roundRect(context, options.pad * .5, options.pad * .5, width - options.pad, height - options.pad, 2); context.stroke();
+      context.lineWidth = .8 * s; roundRect(context, options.pad * .72, options.pad * .72, width - options.pad * 1.44, height - options.pad * 1.44, 2); context.stroke();
+    }
+    if (decor.editorialBadge) { const badge = decor.editorialBadge; context.fillStyle = colors.accent; context.beginPath(); context.arc(badge.cx, badge.cy, badge.r, 0, Math.PI * 2); context.fill(); badgeText('好吃', badge.cx, badge.cy + 1 * s, 17 * s, badge.r * 1.5, '#1d2822'); }
+    if (decor.collageNote) {
+      const note = decor.collageNote;
+      context.save(); context.translate(note.cx, note.cy); context.rotate(note.angle);
+      context.fillStyle = '#fffdf5'; context.shadowColor = 'rgba(0,0,0,.14)'; context.shadowBlur = 10 * s;
+      roundRect(context, -note.width / 2, -note.height / 2, note.width, note.height, 4 * s); context.fill(); context.shadowBlur = 0;
+      badgeText('今日开饭！', 0, 0, Math.min(23 * s, note.height * .42), Math.max(10, note.width - 20 * s), colors.main, 800);
+      context.restore();
+    }
+    if (decor.collageTape) { const tape = decor.collageTape; context.save(); context.translate(tape.cx, tape.cy); context.rotate(tape.angle); context.fillStyle = 'rgba(255,255,255,.5)'; context.fillRect(-tape.width / 2, -tape.height / 2, tape.width, tape.height); context.restore(); }
+    if (decor.stickerBurst) {
+      const burst = decor.stickerBurst; context.fillStyle = colors.accent; context.beginPath();
+      for (let index = 0; index < 16; index += 1) { const angle = (index / 16) * Math.PI * 2; const radius = index % 2 ? burst.inner : burst.outer; const x = burst.cx + Math.cos(angle) * radius; const y = burst.cy + Math.sin(angle) * radius; if (index === 0) context.moveTo(x, y); else context.lineTo(x, y); }
+      context.closePath(); context.fill();
+      badgeText('人气', burst.cx, burst.cy + 1 * s, 20 * s, burst.inner * 1.5, '#2a201a');
+    }
+    if (decor.spicyDiamond) {
+      const diamond = decor.spicyDiamond; const side = diamond.half * Math.SQRT2;
+      context.save(); context.translate(diamond.cx, diamond.cy); context.rotate(Math.PI / 4);
+      context.fillStyle = '#ffe7c9'; context.fillRect(-side / 2, -side / 2, side, side);
+      badgeText('辣', 0, 1 * s, side * .45, side * .72, '#a8241b');
+      context.restore();
+    }
+    if (decor.midnightHalo) { const halo = decor.midnightHalo; context.fillStyle = colors.main; context.globalAlpha = .18; context.beginPath(); context.arc(halo.cx, halo.cy, halo.r, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; }
+    if (decor.marketScallop) { const scallop = decor.marketScallop; const step = width / scallop.count; context.fillStyle = colors.main; for (let index = 0; index < scallop.count; index += 1) { context.beginPath(); context.arc(step * index + step / 2, 0, scallop.radius, 0, Math.PI); context.fill(); } }
+    if (decor.marketStamp) {
+      const stamp = decor.marketStamp; const side = stamp.half * Math.SQRT2;
+      context.save(); context.translate(stamp.cx, stamp.cy); context.rotate(stamp.angle);
+      context.strokeStyle = colors.main; context.lineWidth = 3 * s; context.strokeRect(-side / 2, -side / 2, side, side);
+      badgeText('现做', 0, -side * .2, 22 * s, side * .8, colors.main);
+      badgeText('热卖', 0, side * .2, 22 * s, side * .8, colors.main);
+      context.restore();
+    }
+    if (decor.freshStroke) {
+      const stroke = decor.freshStroke; const amp = stroke.amplitude;
+      context.strokeStyle = colors.main; context.lineWidth = stroke.lineWidth; context.lineCap = 'round'; context.beginPath();
+      context.moveTo(stroke.x, stroke.y);
+      context.bezierCurveTo(stroke.x + stroke.width * .25, stroke.y - amp, stroke.x + stroke.width * .45, stroke.y + amp, stroke.x + stroke.width * .62, stroke.y);
+      context.quadraticCurveTo(stroke.x + stroke.width * .82, stroke.y - amp, stroke.x + stroke.width, stroke.y);
+      context.stroke(); context.lineCap = 'butt';
+    }
+    if (decor.freshLeaf) { const leaf = decor.freshLeaf; context.fillStyle = colors.accent; context.globalAlpha = .8; context.beginPath(); context.ellipse(leaf.cx, leaf.cy, leaf.rx, leaf.ry, leaf.angle, 0, Math.PI * 2); context.fill(); context.globalAlpha = 1; }
+    if (decor.handwrittenStroke) {
+      const stroke = decor.handwrittenStroke; const amp = stroke.amplitude;
+      context.strokeStyle = colors.main; context.lineWidth = stroke.lineWidth; context.lineCap = 'round'; context.beginPath();
+      context.moveTo(stroke.x, stroke.y);
+      context.quadraticCurveTo(stroke.x + stroke.width * .25, stroke.y - amp, stroke.x + stroke.width * .5, stroke.y);
+      context.quadraticCurveTo(stroke.x + stroke.width * .75, stroke.y + amp, stroke.x + stroke.width, stroke.y);
+      context.stroke(); context.lineCap = 'butt';
+    }
+    if (decor.handwrittenTape) { const tape = decor.handwrittenTape; context.save(); context.translate(tape.cx, tape.cy); context.rotate(tape.angle); context.fillStyle = 'rgba(255,255,255,.55)'; context.fillRect(-tape.width / 2, -tape.height / 2, tape.width, tape.height); context.restore(); }
   }
   async function setAsset(event: ChangeEvent<HTMLInputElement>, setter: (asset: ImageAsset | null) => void) {
     const file = event.target.files?.[0]; event.target.value = '';
