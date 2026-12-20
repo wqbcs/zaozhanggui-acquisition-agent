@@ -1,6 +1,5 @@
 """Database-backed, administrator-managed media model configuration."""
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
 
 from ..chat.provider import ProviderError, decrypt_key, encrypt_key, validate_base_url
 from ..services.common import fail

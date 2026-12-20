@@ -8,7 +8,7 @@ from uuid import uuid4
 from sqlalchemy import func, null, select
 
 from ..douyin import CONTRACT_VERSION
-from ..models import (AfterSaleOrder, CostVersion, DailyReport, Membership, OrderItem,
+from ..models import (AfterSaleOrder, DailyReport, Membership, OrderItem,
                       PlatformCertificate, PlatformConnection, PlatformOrder, PlatformProduct,
                       RefundItem, SourceScope, SyncBatch, SyncPartition, TaskRow, VerificationRecord)
 from ..rules import calculate_daily

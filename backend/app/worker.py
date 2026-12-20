@@ -6,7 +6,7 @@ import threading
 
 from .acquisition import service as acquisition_service
 from .db import SessionLocal
-from .repositories import SqlAlchemyTaskRepository, TaskRepository
+from .repositories import TaskRepository
 from .config import get_settings
 from .runtime.executor import process_one
 from .runtime.queue import register_worker

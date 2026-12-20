@@ -2,13 +2,12 @@ from decimal import Decimal
 from hashlib import sha256
 from uuid import uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from ..models import (CostVersion, DraftConfirmation, DraftExport, DraftVersion,
                       OrderItem, PackageDraft, PackageInput, PlatformProduct, SourceScope)
 from ..rules import calculate_package, validate_draft
-from ..runtime.queue import enqueue, task_json
-from .common import active_source_ids, audit, content_hash, fail, now, scope_values, scoped, source_for
+from .common import active_source_ids, audit, content_hash, fail, now, scope_values, scoped
 
 
 def product_for(session, actor, product_id, *, lock=False):
@@ -107,7 +106,7 @@ def save_input(session, actor, product, payload, *, source_kind="OWNER_INPUT"):
     cost = CostVersion(id=uuid4(), **scope_values(actor, product.source_scope_id), product_id=product.id, package_input_id=input_row.id,
                        cost_version=1 if old_cost is None else old_cost.cost_version+1,
                        ingredient_costs={"items": [{"item_key": row["item_key"], "unit_ingredient_cost_fen": item["unit_ingredient_cost_fen"], "cost_fen": item["quantity"]*item["unit_ingredient_cost_fen"], "source": source_kind}
-                                                   for row, item in zip(content["contents"], contents)]},
+                                                   for row, item in zip(content["contents"], contents, strict=False)]},
                        packaging_cost_fen=payload["packaging_cost_fen"], total_cost_fen=calculation["total_cost_fen"],
                        reference_price_fen=payload["reference_price_fen"], target_margin_bps=payload["target_margin_bps"],
                        applicable_from=now().date(), confirmed_by=actor.user_id, confirmed_at=now(),

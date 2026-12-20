@@ -1,10 +1,9 @@
-from datetime import date, datetime
+from datetime import date
 import secrets
 from uuid import uuid4
 
-from sqlalchemy import select
 
-from ..douyin import CONTRACT_VERSION, HttpTransport, fixture_context
+from ..douyin import CONTRACT_VERSION, HttpTransport
 from ..models import ConnectionCheck, ConnectionVerification, SourceScope
 from ..runtime.queue import enqueue, task_json
 from ..platforms.registry import context_for

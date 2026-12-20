@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 
 from PIL import Image, ImageOps
 
@@ -165,7 +164,7 @@ def analyze(session, work, settings, materials, reference, temp):
                 for moment in (min(.1, duration / 3), duration * .4, duration * .75):
                     content += [{"type": "text", "text": f"参考视频 {moment:.2f}秒"},
                                 {"type": "image_url", "image_url": {"url": frame_data(reference, "video", moment)}}]
-            for item, meta in zip(materials, analysis["materials"]):
+            for item, meta in zip(materials, analysis["materials"], strict=False):
                 moment = min(.5, meta["duration"] / 3) if item["kind"] == "video" else 0
                 content += [{"type": "text", "text": f"本店素材 asset_id={item['asset_id']} tag={item['tag']} timestamp={moment}"},
                             {"type": "image_url", "image_url": {"url": frame_data(item["path"], item["kind"], moment)}}]
@@ -182,16 +181,11 @@ def analyze(session, work, settings, materials, reference, temp):
     if work.editing.get("use_asr") and not have_plan:
         transcripts = dict(analysis.get("transcripts", {}))
         endpoint = None
-        for index, (item, meta) in enumerate(zip(materials, analysis["materials"])):
+        for index, (item, meta) in enumerate(zip(materials, analysis["materials"], strict=False)):
             if item["kind"] != "video" or not meta.get("audio"):
                 continue
             if item["asset_id"] in transcripts:
                 continue
-            def asr_call(item=item, index=index):
-                audio = Path(temp) / f"speech-{index}.wav"
-                _run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-threads", "1", "-protocol_whitelist", "file", "-i", str(item["path"]),
-                      "-t", "120", "-vn", "-ac", "1", "-ar", "16000", str(audio)], timeout=45)
-                return transcribe(endpoint, audio)
             name = f"asr_{item['asset_id']}"
             cached, result = cached_step(work, name)
             if not cached:
@@ -199,6 +193,11 @@ def analyze(session, work, settings, materials, reference, temp):
                     endpoint = resolve_model(session, settings, work.tenant_id, work.store_id, "asr")
                     if endpoint is None:
                         raise RuntimeError("本店语音识别服务已停用，请恢复配置或新建关闭语音识别的作品")
+                def asr_call(item=item, index=index, endpoint=endpoint):
+                    audio = Path(temp) / f"speech-{index}.wav"
+                    _run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-threads", "1", "-protocol_whitelist", "file", "-i", str(item["path"]),
+                          "-t", "120", "-vn", "-ac", "1", "-ar", "16000", str(audio)], timeout=45)
+                    return transcribe(endpoint, audio)
                 result = model_step(session, work, name, endpoint, asr_call)
             transcripts[item["asset_id"]] = result
         analysis = {**analysis, "transcripts": transcripts}

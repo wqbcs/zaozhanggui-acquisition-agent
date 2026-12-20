@@ -105,7 +105,7 @@ def build_plan(work, materials, analysis):
     segments, used, warnings = [], {}, []
     cursor = 0
     candidates = [item for item in ordered if not speech or item != speech[0]] or ordered
-    for index, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
+    for index, (start, end) in enumerate(zip(boundaries, boundaries[1:], strict=False)):
         duration = round(end - start, 3)
         if speech and index == 0:
             item, offset = speech[:2]

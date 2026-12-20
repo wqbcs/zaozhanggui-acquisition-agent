@@ -1,13 +1,8 @@
-from datetime import timedelta
 from hashlib import sha256
-import json
-from uuid import uuid4
 
-from fastapi import HTTPException
 from sqlalchemy import func, select
 
-from ..identity import authenticate
-from ..models import ChatAction, ChatConversation, ChatMessage, ChatSendKey, ModelConfigVersion, SourceScope, PlatformConnection, Store, TaskRow
+from ..models import ChatConversation, ChatMessage, ChatSendKey, ModelConfigVersion, SourceScope, PlatformConnection, Store, TaskRow
 from ..runtime.queue import enqueue, task_json
 from ..services.common import active_source_ids, content_hash, fail, now
 
@@ -46,7 +41,8 @@ def detail(session, actor, conversation_id):
 
 
 def create_conversation(session, actor, title=None):
-    store = session.scalar(select(Store).where(Store.id == actor.store_id, Store.tenant_id == actor.tenant_id).with_for_update())
+    # 锁住门店行，串行化同一门店的对话创建，避免并发建会话时序号冲突。
+    session.scalar(select(Store).where(Store.id == actor.store_id, Store.tenant_id == actor.tenant_id).with_for_update())
     row = ChatConversation(tenant_id=actor.tenant_id, store_id=actor.store_id, owner_user_id=actor.user_id,
                            title=(title or "新对话").strip()[:160] or "新对话")
     session.add(row)

@@ -1,16 +1,14 @@
-from datetime import timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Request, status
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, func
+from sqlalchemy import select
 
 from ..identity import authenticate
-from ..models import ChatAction, ChatConversation, ChatMessage, ModelConfigVersion
-from ..services.common import content_hash, fail, now
+from ..models import ChatAction, ModelConfigVersion
+from ..services.common import fail, now
 from .provider import ProviderError, decrypt_key, encrypt_key, validate_base_url, verify_provider
-from .service import (create_conversation, conversations, detail, get_conversation,
-                      message_json, model_config_json, send_message)
+from .service import (create_conversation, conversations, detail, model_config_json, send_message)
 
 router = APIRouter()
 
@@ -89,7 +87,6 @@ def confirm_action(action_id: UUID, request: Request):
         if action.source_scope_id not in active_source_ids(session, actor, platform=source.platform):
             fail("SOURCE_CHANGED", "当前数据源已变化，请重新检查并确认")
         if action.action_type == "save_package_input":
-            from ..models import PlatformProduct
             from ..services.packages import latest_input, product_for, save_input
             product = product_for(session, actor, action.object_id, lock=True)
             if product.source_scope_id != action.source_scope_id:

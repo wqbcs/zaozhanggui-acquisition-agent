@@ -158,7 +158,7 @@ def render_video(sources, destination, cover, *, title, selling_points, price_te
         frame_counts = _video_frame_counts(sources)
         segments = []
         elapsed_frames = 0
-        for index, (source, frames) in enumerate(zip(sources, frame_counts)):
+        for index, (source, frames) in enumerate(zip(sources, frame_counts, strict=False)):
             path, kind = source[:2]
             segment = temp / f"segment-{index}.mp4"
             args = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-max_alloc", "67108864",

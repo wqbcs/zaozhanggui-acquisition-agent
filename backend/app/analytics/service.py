@@ -1,6 +1,4 @@
-import csv
 from datetime import date, datetime, timedelta
-from io import StringIO
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -13,7 +11,7 @@ from .calculation import aggregate, grouped, period_grid
 from .dimensions import dimension_rows
 from .models import AnalyticsDaily, AnalyticsImport
 from .sample import sample_rows
-from .schemas import FIELDS, INDUSTRIES, ImportInput
+from .schemas import FIELDS, INDUSTRIES
 
 
 def row_key(row):

@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import os
-import pwd
 import re
 import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+
+try:
+    import pwd
+except ImportError:  # Windows 本地测试环境没有 pwd；嵌入式 PostgreSQL 只在 Linux 容器内初始化
+    pwd = None
 
 from sqlalchemy.engine import URL
 
@@ -68,6 +72,8 @@ def prepare() -> None:
     if len(db_password) < 16:
         raise ValueError("POSTGRES_PASSWORD 至少需要 16 个字符")
     data = resolve_pgdata()
+    if pwd is None:
+        raise RuntimeError("嵌入式 PostgreSQL 初始化仅支持 Linux 容器")
     pg_user = pwd.getpwnam("postgres")
     data.mkdir(parents=True, exist_ok=True)
     existing = list(data.iterdir())

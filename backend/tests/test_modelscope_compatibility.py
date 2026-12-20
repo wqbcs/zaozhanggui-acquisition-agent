@@ -1,6 +1,7 @@
 """Deployment behavior for the iframe proxy and object-storage mounts."""
 import errno
 import importlib.util
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,9 @@ from app.config import Settings
 from app.identity import session_token
 from app.main import create_app
 from app.media import storage
+
+# 以下部署用例依赖 Linux 挂载语义、fcntl 文件锁或 postgres 用户 uid/chown；容器内（Linux）完整执行，Windows 本地自动跳过。
+linux_only = pytest.mark.skipif(sys.platform != "linux", reason="容器部署行为依赖 Linux 挂载 / fcntl / os.chown")
 
 
 def runtime_module(filename):
@@ -42,6 +46,7 @@ def test_iframe_security_headers_allow_modelscope():
         "frame-ancestors 'self' https://modelscope.cn https://*.modelscope.cn https://*.ms.show")
 
 
+@linux_only
 @pytest.mark.parametrize("configured", [None, "/mnt/workspace", "/mnt/workspace/zaozhanggui/postgresql/15/data"])
 def test_object_mount_pgdata_resolves_to_local(configured, tmp_path, monkeypatch):
     runtime = runtime_module("runtime.py")
@@ -52,6 +57,7 @@ def test_object_mount_pgdata_resolves_to_local(configured, tmp_path, monkeypatch
     assert runtime.resolve_pgdata() == Path(runtime.DEFAULT_PGDATA)
 
 
+@linux_only
 def test_pgdata_rejects_relative_or_symlink_paths(tmp_path, monkeypatch):
     runtime = runtime_module("runtime.py")
     monkeypatch.setenv("PGDATA", "relative/database")
@@ -66,6 +72,7 @@ def test_pgdata_rejects_relative_or_symlink_paths(tmp_path, monkeypatch):
         runtime.resolve_pgdata()
 
 
+@linux_only
 @pytest.mark.parametrize("failed_stat", [False, True])
 def test_unknown_mount_capacity_keeps_application_quota(tmp_path, monkeypatch, failed_stat):
     def disk_usage(_):
@@ -84,6 +91,7 @@ def test_unknown_mount_capacity_keeps_application_quota(tmp_path, monkeypatch, f
             pass
 
 
+@linux_only
 def test_unsupported_flock_fallback_is_nonblocking_and_released(tmp_path, monkeypatch):
     import fcntl
 
@@ -100,6 +108,7 @@ def test_unsupported_flock_fallback_is_nonblocking_and_released(tmp_path, monkey
         pass
 
 
+@linux_only
 def test_mount_permission_fallback_updates_worker_environment(tmp_path, monkeypatch):
     runtime = runtime_module("media_runtime.py")
     fallback = tmp_path / "local-media"
@@ -112,6 +121,7 @@ def test_mount_permission_fallback_updates_worker_environment(tmp_path, monkeypa
     assert environment["MEDIA_STORAGE_DIR"] == str(fallback)
 
 
+@linux_only
 def test_unusable_mount_and_fallback_fail_startup(tmp_path, monkeypatch):
     runtime = runtime_module("media_runtime.py")
     monkeypatch.setattr(runtime, "FALLBACK_MEDIA_DIR", str(tmp_path / "local-media"))

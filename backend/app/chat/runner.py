@@ -5,13 +5,12 @@ from uuid import UUID
 from sqlalchemy import select
 from fastapi import HTTPException
 
-from ..identity import authenticate
-from ..models import (ChatAction, ChatConversation, ChatMessage, PackageDraft, PlatformConnection, PlatformProduct,
+from ..models import (ChatAction, ChatMessage, PlatformConnection, PlatformProduct,
                       SourceScope, TaskRow)
 from ..platforms.registry import PLATFORMS
 from ..runtime.queue import enqueue, event, finish, fenced, yield_task
 from ..services import packages, reports
-from ..services.common import Actor, active_source_ids, now, scope_values
+from ..services.common import active_source_ids, now
 from ..services.common import content_hash
 from ..services.sync import actor_for_task
 from . import rules
@@ -42,7 +41,7 @@ def _enqueue_sync(session, actor, platform, mode, source_scope_ids=None):
     else:
         candidates = [(platform, _scope_sources(session, actor, platform, mode, source_scope_ids))]
     ids = []
-    for selected_platform, sources in candidates:
+    for _platform, sources in candidates:
         for source_id in sources:
             source = session.get(SourceScope, source_id)
             connection = session.get(PlatformConnection, source.connection_id)
@@ -186,9 +185,7 @@ def execute_agent(session_factory, settings, lease):
         task = session.get(TaskRow, lease.task_id)
         payload = dict(task.input_snapshot)
         actor = actor_for_task(session, task)
-        user_message = session.get(ChatMessage, UUID(payload["user_message_id"]))
         assistant = session.get(ChatMessage, UUID(payload["assistant_message_id"]))
-        conversation = session.get(ChatConversation, UUID(payload["conversation_id"]))
         config = dict(payload.get("model_config", {}))
         checkpoint = dict(task.checkpoint or {})
     action, clarification = _rule_action(payload["text"])

@@ -20,7 +20,6 @@ from .security import digest
 from .services import connections, packages, reports as report_service
 from .services.common import active_source_ids, audit, fail, idempotent, now, scoped, source_for
 from .platforms.registry import PLATFORMS
-from .services.sync import report_json
 from .web_schemas import (ConfirmDraft, Demo, EditDraft, ExportDraft, Login, Mode,
                           PackageInputPayload, Registration, Sync)
 from .media.routes import admin_router as media_admin_router, router as media_router

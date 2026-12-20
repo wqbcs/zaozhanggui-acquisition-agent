@@ -5,7 +5,7 @@ import threading
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from ..douyin import DouyinConnector, DouyinError, HttpTransport, MockTransport, fixture_context
+from ..douyin import DouyinConnector, DouyinError, HttpTransport
 from ..models import ConnectionCheck, PlatformConnection, PlatformProduct, SourceScope, TaskRow
 from ..services.common import now, scope_values
 from ..services.connections import live_blockers

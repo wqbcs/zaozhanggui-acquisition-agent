@@ -84,7 +84,6 @@ def _money(price_fen: int | None) -> str:
 
 def build_scripts(payload) -> list[dict]:
     topic = next((item for items in TOPICS.values() for item in items if item[0] == payload.topic_id), None)
-    title = topic[1] if topic else "今天吃什么"
     hashtag = topic[2] if topic else "本地美食"
     product = payload.product_name.strip() or "招牌套餐"
     price = _money(payload.price_fen)
@@ -104,7 +103,7 @@ def build_scripts(payload) -> list[dict]:
             "shots": shots([
                 ("门头或店内全景，老板入镜", f"我们家每天卖出几十份{product}，今天不藏着，直接算给你看。", f"{product} · {price}"),
                 ("案板或备料台，手部特写", f"主料每天现备，{selling}。", "每天现备"),
-                ("成品出锅装盘", f"这一份的量，两个人吃刚好。", f"{product} {price}"),
+                ("成品出锅装盘", "这一份的量，两个人吃刚好。", f"{product} {price}"),
                 ("顾客用餐或老板递餐", "到店报暗号就能点，数量每天有限。", "到店可点 · 每日限量"),
             ]),
             "cta": "到店出示这条视频，按店内规则领取小食或饮品（以门店实际为准）。",

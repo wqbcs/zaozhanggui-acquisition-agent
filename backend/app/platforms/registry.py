@@ -2,8 +2,8 @@
 from importlib import import_module
 
 PLATFORMS = ("DOUYIN_LIFE", "MEITUAN_CATERING", "TAOBAO_SHANGOU_INSTORE")
-LABELS = dict(zip(PLATFORMS, ("抖音生活服务", "美团餐饮到店", "淘宝闪购餐饮到店")))
-MODULES = dict(zip(PLATFORMS, ("douyin", "meituan", "taobao_shangou")))
+LABELS = dict(zip(PLATFORMS, ("抖音生活服务", "美团餐饮到店", "淘宝闪购餐饮到店"), strict=True))
+MODULES = dict(zip(PLATFORMS, ("douyin", "meituan", "taobao_shangou"), strict=True))
 
 
 def module_for(platform):
