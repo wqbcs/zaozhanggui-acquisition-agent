@@ -122,7 +122,7 @@
 - Worker 通过真实 ME RPC 自动核验为 `CONFIRMED` / `SETTLED`；推广员余额 `+1 MEC`；`conversionUsed == true`；重复结算 `409`。
 - 详情、余额、验证步骤与真实浏览器截图：`me-testnet-live-flow.md`、`me-testnet-full-flow-evidence.json`、`screenshots-me-testnet/`。
 - **MetaMask 真机 EIP-1193 签名（2026-12-20 完成）**：在独立 Chromium + MetaMask 13.61.1 扩展完成站点授权、添加/切换 ME 测试网、预算 `createCampaign` 与结算 `settle` 的真实弹窗确认；预算 tx `0x90769b2f…724d21`（区块 5940354）、结算 tx `0x7b890cf7…7cecd8`（区块 5940382）均 `status=0x1`，Worker 自动核验为 `CONFIRMED` / `SETTLED`，推广员余额 `+0.1 MEC` 至 `1.1 MEC`，`conversionUsed == true`。详情、结构化证据与钱包截图见 `metamask-live-flow.md`、`metamask-full-flow-evidence.json`、`screenshots-metamask/`。注意：MetaMask 的 `wallet_addEthereumChain` 强制 HTTPS RPC（HTTP 返回 `-32602`），本轮本地演示使用仓库外自签名 HTTPS 反向代理 `https://127.0.0.1:8548`；公网托管应提供正规 HTTPS RPC。
-- 正式英文 Demo 视频已完成（2026-12-20）：`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`（4:06，1080p，H.264/AAC，英文旁白 + 烧录字幕，18 镜头；附 `.srt` 与 `.manifest.json`），基于真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作，属于旁白证据走查而非连续录屏。仍未完成：公网托管 Demo、视频上传到公开视频平台并取得链接、公开仓库/提交表单。
+- 正式英文 Demo 视频已完成（2026-12-20）：`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`（4:56，1080p，H.264/AAC，英文旁白 + 烧录字幕，18 镜头；附 `.srt` 与 `.manifest.json`），基于真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作，属于旁白证据走查而非连续录屏。仍未完成：公网托管 Demo、视频上传到公开视频平台并取得链接、公开仓库/提交表单。
 
 ### 9.4 官方资料
 

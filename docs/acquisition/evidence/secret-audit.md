@@ -38,7 +38,7 @@
 
 ## 2026-12-20 正式 Demo 视频与英文 PDF 增量审计
 
-- `docs/acquisition/evidence/demo-video/` 中的 4:06 视频、SRT 与 manifest 仅使用真实产品界面截图、公开交易哈希、公开测试钱包地址和 MetaMask 公开弹窗截图；旁白不朗读、画面不展示任何私钥、助记词、密码或 `.env` 内容。
+- `docs/acquisition/evidence/demo-video/` 中的 4:56 视频、SRT 与 manifest 仅使用真实产品界面截图、公开交易哈希、公开测试钱包地址和 MetaMask 公开弹窗截图；旁白不朗读、画面不展示任何私钥、助记词、密码或 `.env` 内容。
 - `docs/acquisition/zaozhanggui-harbor-submission-en.pdf` 与 `harbor-submission.md` 只含公开合约/交易信息、测试统计和本地演示步骤；示例密钥字段均为占位符，不含真实凭据。
 - 最终 `zaozhanggui-harbor-submission-20261218.zip` 由 tag `submission-20261221` 的跟踪文件通过 `git archive` 生成，不包含 `.env`、`.local-testnet/`、`wallets.json`、`mm-wallet.json`、`mm-password.txt` 或证书私钥。
 

@@ -11,7 +11,7 @@ anonymous tunnel expires, and the local run instructions in
 | Artifact | URL |
 |---|---|
 | Bin index | `https://filebin.net/zzg-harbor-final-20261220` |
-| Demo video (MP4, 4:06, 9.9 MB) | `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4` |
+| Demo video (MP4, 4:56, 13.6 MB) | `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4` |
 | English submission PDF (4 pages) | `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-submission-en.pdf` |
 | Source archive (zip generated from tag `submission-20261221`) | `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-submission-20261218.zip` |
 

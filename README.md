@@ -22,7 +22,7 @@ ZaoZhangGui is a multi-platform operations workbench for small restaurants (stor
 | Live transactions | deploy `0xf6153410…0e372`, `createCampaign` `0xc76addca…b07a`, `settle` `0x9cbeac17…1c2`, MetaMask `createCampaign` `0x90769b2f…4d21`, MetaMask `settle` `0x7b890cf7…ecd8` — all `status=0x1`, verifiable on `https://www.explorer-testnet.me/tx/<hash>` |
 | English project summary (PDF) | [`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`](docs/acquisition/zaozhanggui-harbor-submission-en.pdf) (4 pages) |
 | Full English description | [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md) |
-| Demo video | [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:06, 1080p, English narration + burned-in English subtitles, 18 shots (also attached to the GitHub Release below) |
+| Demo video | [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:56, 1080p, English narration + burned-in English subtitles, 18 shots (also attached to the GitHub Release below) |
 | Tests | 29 Foundry · 33 backend acquisition (14 e2e + 19 chain unit) · 12 migration · 43 frontend · live ME testnet full flow 34/34 checks |
 | Release archive | GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221) — permanent download links for `zaozhanggui-harbor-submission-20261218.zip` (generated with `git archive` from the tag), the English PDF and the demo video |
 | Experience path | Reproducible local run (below and `harbor-submission.md §3`); the app is not permanently hosted |

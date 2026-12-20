@@ -7,7 +7,7 @@
 | Project | 灶掌柜 · 实体商家获客 AI 运营 Agent (Acquisition Agent for offline merchants) |
 | Team / Captain ME ID | `reset` · `me199vde5f0mhhmtdneamyyla63ju2ca8u0sxfzt5` |
 | Track | 1 · 链上金融与交易 (On-chain Finance & Transactions) |
-| Track fit | Transparent, verifiable financial interaction flow: merchant-funded reward escrow on ME Network, per-conversion on-chain settlement, receipt/event-verified payouts, unused-budget recovery; the AI acquisition agent is the business layer that creates real settlement demand |
+| Track fit | The merchant escrows a reward budget on ME Network, pays one confirmed visit at a time, and gets the unused budget back. The acquisition agent is the business layer that creates the settlement demand. |
 | Repository | <https://github.com/wqbcs/zaozhanggui-acquisition-agent> (public), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
 | Baseline commit (before this feature) | `8a9c671` |
 | Head commit | Annotated tag `submission-20261221` on `main`, re-pointed to the final submission commit and pushed together with `main` and the feature branch; verify with `git show --no-patch submission-20261221`. A ready-to-upload source archive is produced with `git archive`. |
@@ -18,7 +18,7 @@
 
 ## 1. What we built
 
-Small restaurants already use 灶掌柜 as a multi-platform operations workbench (sales analytics, package costing, content studio, AI customer service). **Acquisition Agent** extends the same product with a closed loop from marketing idea to verifiable on-chain payout:
+Small restaurants already use 灶掌柜 as a multi-platform operations workbench (sales analytics, package costing, content studio, AI customer service). **Acquisition Agent** adds the part that was missing: a campaign draft, a merchant approval step, an anonymous claim page, and a smart contract that holds the reward budget and pays confirmed visits.
 
 1. **Store profile → campaign draft** — the merchant enters industry, region, services, brand tone, audience and constraints. The agent generates a structured campaign draft (title, goal, audience, offer, offer conditions, channel copy, execution steps, success metrics, assumptions, risks) using the store's configured LLM planner, and **falls back to a deterministic template** with explicit `missing_fields / assumptions / risks` when no model is configured or the draft fails schema validation. A draft is never treated as approved.
 2. **Human approval gate** — the merchant reviews and edits the draft, then explicitly approves the exact version (`expected_version` + `approved_content_hash`). Any edit after approval revokes approval and bumps the version. Active campaigns freeze reward/budget/time fields.
@@ -27,7 +27,7 @@ Small restaurants already use 灶掌柜 as a multi-platform operations workbench
 5. **On-chain reward settlement on ME Network (EVM chain id `400`)** —
    - Merchant funds the campaign budget through a browser wallet (EIP-1193) calling `CampaignRewardVault.createCampaign` with `value = rewardPerConversion × maxConversions`.
    - For each confirmed conversion with a promoter, the backend builds the `settle(campaignKey, conversionHash, promoter)` calldata; the merchant signs it in the wallet; the contract pays the promoter and emits `RewardPaid`.
-   - **The backend is the source of truth**: a worker polls the ME EVM RPC every 15 s, fetches the transaction, receipt and logs, and only marks a settlement `SETTLED` (or a budget `CONFIRMED`) after verifying chain id, `to` address, function selector, event topic, campaign key / conversion hash / promoter / amount, and confirmations. Reverts, event mismatches and wrong-chain transactions become `FAILED` with specific error codes; missing receipts become `UNKNOWN` and are re-verified later.
+   - **The worker checks the chain itself**: every 15 s it reads the ME EVM RPC, fetches the transaction, receipt and logs, and only marks a settlement `SETTLED` (or a budget `CONFIRMED`) after checking chain id, `to` address, function selector, event topic, campaign key / conversion hash / promoter / amount, and confirmations. Reverts, event mismatches and wrong-chain transactions become `FAILED` with specific error codes; missing receipts become `UNKNOWN` and are checked again later.
    - After a campaign ends, the merchant can reclaim unspent budget (`withdrawRemainder`).
 6. **Two-column dashboard** — off-chain activity metrics (views, claims, pending/confirmed/rejected, by-channel attribution) are shown **separately** from on-chain verified settlement facts, each labelled with its source. Marketing budget in CNY and reward budget in testnet native units are displayed side by side and never converted into each other.
 
@@ -133,7 +133,7 @@ Permanent downloads are attached to GitHub Release [`submission-20261221`](https
 
 A temporary Filebin mirror (until **2026-12-26**, convenience copy only — the repository and its Release are canonical and may be newer) is also available:
 
-- **Bin**: `https://filebin.net/zzg-harbor-final-20261220` — demo video (4:06 MP4), project summary PDF, and a source zip. Filebin may show a one-time **Proceed to download** warning in a browser; click it once.
+- **Bin**: `https://filebin.net/zzg-harbor-final-20261220` — demo video (4:56 MP4), project summary PDF, and a source zip. Filebin may show a one-time **Proceed to download** warning in a browser; click it once.
 - **Direct video link**: `https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4`.
 
 The app itself is **not permanently hosted**. A brief Serveo quick-tunnel preview was verified on 2026-12-20 (public `/health/ready`, chain-config, headless Chrome login/workspace, mobile public page, and browser `eth_chainId` = `0x190` through a public HTTPS RPC bridge), but Serveo's anonymous tunnels expire after 10 minutes, so those URLs were removed; notes are in `docs/acquisition/evidence/public-preview.md`. Use the reproducible local instructions below to experience the full product.
@@ -214,7 +214,7 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 
 **Narrated English demo video produced on 2026-12-20** (`docs/acquisition/evidence/demo-video/`):
 
-- `zaozhanggui-harbor-demo-20261220.mp4` — 1920×1080, 30 fps, H.264/AAC, 246.2 s (4:06), 18 shots, English narration (`en-US-GuyNeural`) with burned-in English subtitles; companion `.srt` and `.manifest.json` (shot timings, narration, sources).
+- `zaozhanggui-harbor-demo-20261220.mp4` — 1920×1080, 30 fps, H.264/AAC, 295.8 s (4:56), 18 shots, English narration (`en-US-AndrewNeural`) with burned-in English subtitles; companion `.srt` and `.manifest.json` (shot timings, narration, sources).
 - Built from real product screenshots, live ME testnet transaction hashes and real MetaMask confirmation popups; it is a narrated evidence walkthrough, **not** a continuous screen recording. It avoids showing any private key, seed phrase or password.
 
 **Limitations / pending (not claimed as done):**
@@ -258,6 +258,6 @@ zaozhanggui/
       ├─ local-fullstack-anvil-flow.md     local Anvil chain-400 full-stack run (34/34 checks)
       ├─ screenshots/                      real-Chrome desktop & mobile UI screenshots (local stack)
       ├─ local-stack-walkthrough.mp4       35 s silent local walkthrough recording (not the final demo)
-      ├─ demo-video/                       narrated English demo MP4 (4:06, 1080p) + SRT + manifest
+      ├─ demo-video/                       narrated English demo MP4 (4:56, 1080p) + SRT + manifest
       └─ CampaignRewardVault.artifact.json compiled ABI/bytecode
 ```

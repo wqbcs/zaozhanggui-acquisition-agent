@@ -13,14 +13,14 @@ formatted 4-page PDF is [`docs/acquisition/zaozhanggui-harbor-submission-en.pdf`
 
 ## 1. Project summary
 
-ZaoZhangGui Acquisition Agent gives small restaurants a verifiable customer-acquisition loop:
+ZaoZhangGui Acquisition Agent runs one restaurant promotion from draft to payout:
 
-1. The merchant enters a store profile; the configured LLM planner drafts a structured campaign, or a deterministic template with explicit assumptions/risks is used when no model is configured.
-2. The merchant reviews and explicitly approves the exact campaign version (`expected_version` + content hash); later edits revoke approval.
-3. Customers claim the offer on a mobile-first anonymous page `/c/{token}` with zero PII and one claim per campaign; referral codes attribute claims to a promoter or the merchant's own QR.
-4. The merchant confirms a real in-store conversion (or rejects it with a reason).
-5. Reward budget and per-conversion payouts are escrowed and settled on **ME Network (EVM chain id 400)** through the `CampaignRewardVault` contract using a browser EIP-1193 wallet.
-6. A backend worker is the source of truth: it polls the ME EVM RPC, fetches receipts/logs, and verifies chain id, contract address, selector, `CampaignCreated`/`RewardPaid` event fields and confirmations before marking a budget `CONFIRMED` or a settlement `SETTLED`. Missing receipts stay `UNKNOWN` and are re-verified; reverts/mismatches become `FAILED` with explicit error codes.
+1. The merchant enters the store, the offer and the audience. With an LLM planner configured, the agent writes the campaign. Without one, a deterministic template fills the same fields: title, conditions, channel copy, steps, metrics, assumptions and risks.
+2. The merchant checks the copy and approves that exact version. Approval records the version number and a SHA-256 content hash. If anything changes afterwards, the approval is void and the version number goes up.
+3. Customers open `/c/{token}` on a phone. There is no login and no form. Referral links carry a promoter code or the store's own code, and claims are deduplicated per browser.
+4. The merchant confirms a real in-store visit, or rejects it. Confirming freezes the reward and a settlement digest.
+5. The merchant signs `createCampaign` to escrow the reward budget, then `settle` for each confirmed visit. Both calls go to `CampaignRewardVault` on **ME Network Testnet (chain id 400)** through the browser wallet.
+6. A backend worker reads the ME RPC and checks the receipt, contract, function selector, confirmations and the decoded `CampaignCreated` / `RewardPaid` fields before a row becomes `CONFIRMED` or `SETTLED`. Missing receipts stay `UNKNOWN` and are retried; reverts or mismatched events become `FAILED` with an error code.
 
 ## 2. Repository, commits and local run
 
@@ -46,7 +46,7 @@ Open <http://127.0.0.1:7891>, log in with the local demo account `owner / owner1
 
 ## 3. Demo video
 
-- **File:** [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:06 (246.2 s), 1920×1080, 30 fps, H.264/AAC, English TTS narration + burned-in English subtitles, 18 shots. It shows the main features and how to use the product step by step (draft → approve → share → public claim → merchant confirm → wallet signature → verified settlement).
+- **File:** [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4) — 4:56 (295.8 s), 1920×1080, 30 fps, H.264/AAC, English narration (`en-US-AndrewNeural`) with burned-in English subtitles, 18 shots. It walks through the product in the order an owner uses it: draft, approve, share, claim, confirm the visit, sign in MetaMask, then wait for the worker to verify settlement.
 - **Permanent link:** attached to GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221) (download `zaozhanggui-harbor-demo-20261220.mp4` from the Assets list).
 - **Temporary mirror (expires 2026-12-26):** <https://filebin.net/zzg-harbor-final-20261220/zaozhanggui-harbor-demo-20261220.mp4> (Filebin asks one click *Proceed to download*).
 - **Companion files:** `.srt` subtitles and `.manifest.json` shot list in the same directory.
@@ -54,7 +54,7 @@ Open <http://127.0.0.1:7891>, log in with the local demo account `owner / owner1
 
 ## 4. How to experience
 
-- The app is **not permanently hosted**; the reproducible local run instructions above (and in `harbor-submission.md §3`) are the canonical experience path.
+- The app is **not permanently hosted**. The local run instructions above (and in `harbor-submission.md §3`) are the way to try it.
 - Permanent artifact downloads (source zip, English PDF, demo video) are attached to the public GitHub Release [`submission-20261221`](https://github.com/wqbcs/zaozhanggui-acquisition-agent/releases/tag/submission-20261221); a temporary Filebin mirror (expires 2026-12-26) is an extra convenience copy.
 - A Serveo quick-tunnel preview worked while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so those URLs were withdrawn; notes are in [`docs/acquisition/evidence/public-preview.md`](docs/acquisition/evidence/public-preview.md).
 
@@ -105,5 +105,5 @@ Detailed evidence: [`docs/acquisition/evidence/me-testnet-live-flow.md`](docs/ac
 
 - All on-chain transactions are on **ME Network Testnet**; MEC is a test asset, not real income, and the UI labels test data accordingly.
 - MetaMask requires an HTTPS RPC URL for `wallet_addEthereumChain`; the local demo used a loopback self-signed HTTPS proxy. Production should provide a proper public HTTPS RPC endpoint.
-- The app is not permanently hosted; the public artifact mirror and any quick-tunnel preview are temporary. The repository is public, so no reviewer access grant is needed; the final submission form, the registered team name / captain ME ID in the PDF and optional permanent app hosting remain manual follow-ups.
+- The app is not permanently hosted. The repository is public, so no reviewer access grant is needed. What remains manual is submitting the form and optional hosting on a public server.
 - The demo video is a narrated evidence walkthrough, not continuous screen capture.

@@ -8,7 +8,7 @@
 
 > **公开材料临时镜像（Filebin，至 2026-12-26）**：`https://filebin.net/zzg-harbor-final-20261220`（Demo 视频 / 英文 PDF / 源码 zip；首次访问可能需点一次 Proceed to download）。应用未做永久公网托管，体验请按下文本地运行步骤；临时 Serveo 预览因匿名隧道 10 分钟过期已撤下，记录见 `docs/acquisition/evidence/public-preview.md`。
 
-> **英文 Demo 视频（2026-12-20）**：4:06、1080p、英文旁白 + 烧录字幕的正式演示视频已归档在 [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4)，附 `.srt` 字幕与逐镜头 manifest。视频由真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作（旁白证据走查，非连续录屏）。
+> **英文 Demo 视频（2026-12-20）**：4:56、1080p、英文旁白 + 烧录字幕的正式演示视频已归档在 [`docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4`](docs/acquisition/evidence/demo-video/zaozhanggui-harbor-demo-20261220.mp4)，附 `.srt` 字幕与逐镜头 manifest。视频由真实产品截图、ME 测试网真实交易哈希与 MetaMask 真实确认弹窗截图制作（旁白证据走查，非连续录屏）。
 
 > **Harbor Hackathon 2026 · Track 1（链上金融与交易）**：本仓库新增「获客 Agent + ME Network 测试网奖励结算」模块（默认开关关闭）。英文项目说明、ME Network 接入深度、运行与验证方式见 [`docs/acquisition/harbor-submission.md`](docs/acquisition/harbor-submission.md)；ME 测试网实测事实见 [`docs/acquisition/evidence/me-network-facts.md`](docs/acquisition/evidence/me-network-facts.md)。
 >

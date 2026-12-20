@@ -1,71 +1,71 @@
 1
-00:00:00,000 --> 00:00:11,210
-灶掌柜 Acquisition Agent. Turning restaurant promotions into verified, on-chain payouts on ME Network. Harbor Hackathon 2026, Track One.
+00:00:00,000 --> 00:00:13,610
+This is ZaoZhangGui Acquisition Agent. It takes a restaurant promotion from a rough idea to a payout on ME Network, and the owner approves each step before money moves. Team reset. Harbor Hackathon 2026, track one.
 
 2
-00:00:11,210 --> 00:00:22,108
-Small restaurants run promotions on instinct: a post in a chat group, a discount poster, and almost no reliable way to know what actually brought a customer in, or to pay the people who did.
+00:00:13,610 --> 00:00:30,556
+Small restaurants run promotions the usual way: a poster in the window, a message in a group chat, maybe a friend who brings in a few customers. The owner can count the coupons. What they can't see is which promoter actually sent someone in. At payday, that becomes an argument over a spreadsheet.
 
 3
-00:00:22,108 --> 00:00:35,886
-灶掌柜 is an operations workbench for small restaurants. We added an Acquisition Agent that closes one complete loop: create a campaign, approve it, share it, confirm real visits, and settle promoter rewards through a smart contract.
+00:00:30,556 --> 00:00:48,606
+ZaoZhangGui already handles sales, package costs and customer messages for small restaurants. Acquisition Agent adds the missing part: a campaign workspace, a public claim page, and a smart contract that holds the reward budget. The merchant confirms a real visit, and the contract pays the promoter.
 
 4
-00:00:35,886 --> 00:00:52,448
-The merchant starts by describing the store: industry, location, signature offer, tone, and audience. The agent drafts the campaign — offer, conditions, channel copy, steps, metrics, and risks — and falls back to a transparent template when no language model is configured.
+00:00:48,606 --> 00:01:08,168
+The owner starts with the basics: store, location, offer, tone, and who the campaign is for. The agent turns that into a structured draft with title, conditions, channel copy, steps, metrics and risks. With no language model configured, the same fields come from a template, and the UI says so.
 
 5
-00:00:52,448 --> 00:01:04,258
-Nothing goes live until the merchant reviews and explicitly approves this exact version. Approval is bound to a content hash; any later edit invalidates it and requires a fresh review.
+00:01:08,168 --> 00:01:24,394
+Nothing goes live yet. The owner reads the copy, edits what they want, and approves that exact version. Approval stores a content hash. If anything changes later, the approval is revoked and the version number goes up. The campaign can't be activated until it's approved again.
 
 6
-00:01:04,258 --> 00:01:19,476
-Next, the merchant creates one link per channel. The promoter link embeds the promoter's wallet address, so every claim is attributed without collecting a customer's name or phone number. Private keys never leave the promoter's own wallet.
+00:01:24,394 --> 00:01:40,500
+Next, links. There's one public link for the store's own channel, and one for each promoter. A promoter link carries that promoter's wallet address, so claims are attributed without asking the customer anything. The promoter's private key stays in their wallet. It never touches the link.
 
 7
-00:01:19,476 --> 00:01:32,246
-The customer side is a mobile-first public page with a single purpose: show the approved offer, its conditions, its validity, and a clear privacy notice. No login, no forms, no personal data.
+00:01:40,500 --> 00:01:52,478
+Here's the customer page. It opens on a phone without a login, and shows the approved offer, conditions and end date. There's a short privacy note at the bottom. No name field, no phone field.
 
 8
-00:01:32,246 --> 00:01:45,064
-When the customer taps claim, the system records an anonymous, path-scoped event and creates a pending conversion. The raw public token is never stored; only hashed identifiers and an anonymous claim code.
+00:01:52,478 --> 00:02:06,640
+When the customer taps claim, the server records an anonymous event and opens a pending conversion. One browser can't claim the same campaign twice. The owner gets a short claim code to match with the visit at the counter, and still no customer identity.
 
 9
-00:01:45,064 --> 00:01:57,210
-Back in the merchant workspace, the owner confirms the visit. That confirmation freezes the reward amount and a settlement digest, making the payout auditable before any transaction is prepared.
+00:02:06,640 --> 00:02:21,186
+Back in the workspace, the owner confirms the visit, or rejects it. Confirming freezes the reward and writes a settlement digest: a hash of the campaign, the conversion and the promoter. That digest is what both sides can check against the chain later.
 
 10
-00:01:57,210 --> 00:02:09,668
-Now the on-chain half. The merchant connects an EIP-1193 browser wallet — here, MetaMask running as a real browser extension — and switches to ME Network Testnet, chain ID four hundred.
+00:02:21,186 --> 00:02:38,948
+Now the wallet. This demo uses the real MetaMask extension, version 13.61.1, switched to ME Network Testnet, chain ID 400. MetaMask only accepts an HTTPS RPC address, so the local demo goes through a loopback HTTPS proxy.
 
 11
-00:02:09,668 --> 00:02:24,598
-The backend prepares the createCampaign call, but only the merchant can sign it. In MetaMask, the merchant reviews the contract and the zero point one MEC budget, then confirms. The transaction is broadcast on the live ME testnet.
+00:02:38,948 --> 00:02:57,214
+For the first transaction, the backend prepares createCampaign. It encodes the call, but holds no key. The merchant checks the contract and the zero point one MEC budget in the MetaMask popup, then confirms. The receipt lands in block five million, nine hundred forty thousand, three hundred fifty-four.
 
 12
-00:02:24,598 --> 00:02:40,008
-The worker does not trust the wallet's success message. It polls the ME RPC, checks the receipt, contract address, CampaignCreated event, and amount. Only after verification does the budget become confirmed and the campaign activate.
+00:02:57,214 --> 00:03:14,544
+A wallet confirmation isn't final for the backend. A server worker polls the ME RPC and checks the receipt: recipient, function selector, status, confirmation count, and the decoded CampaignCreated event. Only when those match does the budget become confirmed and the campaign go live.
 
 13
-00:02:40,008 --> 00:02:55,922
-Once the conversion is confirmed, the merchant prepares settlement. A second MetaMask popup asks for the settle call. The merchant confirms again — transaction seven b eight nine, at block five nine four zero three eight two — and the vault pays the promoter.
+00:03:14,544 --> 00:03:28,826
+After a confirmed conversion, the owner prepares settle and signs a second MetaMask transaction. It pays zero point one MEC from the vault to the promoter. The receipt is in block five million, nine hundred forty thousand, three hundred eighty-two.
 
 14
-00:02:55,922 --> 00:03:10,684
-The settlement reaches SETTLED only after server-side verification of the receipt and the decoded RewardPaid event: campaign key, conversion hash, promoter address, and amount must all match. The promoter's balance rises by zero point one MEC.
+00:03:28,826 --> 00:03:47,788
+The row turns SETTLED only after the worker decodes RewardPaid and matches the campaign, conversion hash, promoter and amount. Try to settle the same conversion again and the contract rejects it; the API returns HTTP 409. The promoter's balance goes from one point zero to one point one MEC.
 
 15
-00:03:10,684 --> 00:03:24,054
-Every screen keeps two sources strictly apart: off-chain activity counts, and on-chain verified settlement facts. The marketing budget in CNY and the testnet reward budget sit side by side and are never converted.
+00:03:47,788 --> 00:04:06,534
+The last screen keeps two ledgers apart. On the left, off-chain counts: views, claims, confirmed visits. On the right, on-chain facts: budget, settled amount, transaction hashes. The CNY marketing estimate is what the owner typed in; it's never converted into MEC or counted as revenue.
 
 16
-00:03:24,054 --> 00:03:40,832
-Under the hood, this is one additive module inside the existing FastAPI app: two migrations, a small Foundry contract with twenty-nine tests, thirty-three backend tests, twelve migration tests, and forty-three frontend tests. The live ME testnet flow passed all thirty-four checks.
+00:04:06,534 --> 00:04:26,288
+The code is one optional module inside the existing FastAPI app. Two migrations add seven tables. A small Foundry contract runs the vault, with twenty-nine tests. The backend has thirty-three acquisition tests and twelve migration tests, the frontend has forty-three, and the live testnet smoke run passed all thirty-four checks.
 
 17
-00:03:40,832 --> 00:03:52,906
-If the RPC drops or a receipt is missing, state moves to UNKNOWN or PENDING and the worker reconciles every fifteen seconds. A revert or mismatched event becomes FAILED with an explicit error code.
+00:04:26,288 --> 00:04:43,810
+What happens when the RPC drops or a receipt is slow? The row stays PENDING or UNKNOWN, and the worker retries every fifteen seconds. A revert, a wrong contract, or a mismatched event becomes FAILED with an error code. If a transaction is replaced, the earlier hash stays in the history.
 
 18
-00:03:52,906 --> 00:04:06,204
-That is 灶掌柜: human approval, verifiable payouts, zero personal data, and no private keys on the server. A practical bridge between restaurant operations and on-chain settlement. Thank you.
+00:04:43,810 --> 00:04:55,620
+Every number here comes from the testnet run on December twentieth. The repository, the four-page summary and the transaction list are linked from the README. We're team reset, and this is our entry for track one.
