@@ -2,7 +2,7 @@
 
 **Track 1 — On-chain Finance & Transactions**  
 **Project:** 灶掌柜 · Acquisition Agent for offline merchants (实体商家获客 AI 运营 Agent)  
-**Team / Captain ME ID:** [registered team name] · [captain ME ID from the official registration form] (fill before upload; the PDF cover row and this line carry the same values).
+**Team / Captain ME ID:** reset · `me199vde5f0mhhmtdneamyyla63ju2ca8u0sxfzt5`
 
 This is the top-level English index for reviewers (start here; the repository landing page [`README.md`](README.md)
 gives the product and architecture overview). The full English description is in

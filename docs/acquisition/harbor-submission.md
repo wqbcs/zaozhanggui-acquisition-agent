@@ -5,6 +5,7 @@
 | Field | Value |
 |---|---|
 | Project | 灶掌柜 · 实体商家获客 AI 运营 Agent (Acquisition Agent for offline merchants) |
+| Team / Captain ME ID | `reset` · `me199vde5f0mhhmtdneamyyla63ju2ca8u0sxfzt5` |
 | Track | 1 · 链上金融与交易 (On-chain Finance & Transactions) |
 | Track fit | Transparent, verifiable financial interaction flow: merchant-funded reward escrow on ME Network, per-conversion on-chain settlement, receipt/event-verified payouts, unused-budget recovery; the AI acquisition agent is the business layer that creates real settlement demand |
 | Repository | <https://github.com/wqbcs/zaozhanggui-acquisition-agent> (public), default branch `main` (feature work also on `feature/acquisition-agent-me`) |
@@ -219,7 +220,7 @@ Foundry 1.7+ requires an explicit `--sender`; setting only `$env:PRIVATE_KEY` ra
 **Limitations / pending (not claimed as done):**
 
 - A temporary **Filebin artifact mirror** (video/PDF/zip, expires 2026-12-26) is an extra convenience copy; permanent downloads of the source zip, English PDF and demo video are attached to the public GitHub Release `submission-20261221`. The app is **not permanently hosted**. A Serveo quick-tunnel preview was verified while alive on 2026-12-20 but anonymous tunnels expire after 10 minutes, so it was withdrawn (`docs/acquisition/evidence/public-preview.md`). Permanent cloud hosting remains pending; the canonical experience path is the reproducible local stack.
-- The GitHub repository is public (`https://github.com/wqbcs/zaozhanggui-acquisition-agent`) and `main`, `feature/acquisition-agent-me` and tag `submission-20261221` are synced to the final submission commit; no reviewer access grant is needed. The English PDF and this description use placeholder team fields until the registered team name / Captain ME ID are inserted; the final submission form and those two registration fields remain manual follow-ups before 2026-12-21 15:59 UTC. Permanent video and artifact downloads are attached to GitHub Release `submission-20261221`.
+- The GitHub repository is public (`https://github.com/wqbcs/zaozhanggui-acquisition-agent`) and `main`, `feature/acquisition-agent-me` and tag `submission-20261221` are synced to the final submission commit; no reviewer access grant is needed. Team name `reset` and Captain ME ID `me199vde5f0mhhmtdneamyyla63ju2ca8u0sxfzt5` are recorded in the English PDF cover, `SUBMISSION.md` and this document. The final submission form and optional permanent app hosting remain manual follow-ups before 2026-12-21 15:59 UTC. Permanent video and artifact downloads are attached to GitHub Release `submission-20261221`.
 
 ---
 
