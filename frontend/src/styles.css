@@ -135,3 +135,18 @@ body,.app-shell,.workspace,.main-content,.admin-shell,.login-layout,.login-main{
 .douyin-poi select{height:38px;padding:0 10px;border:1px solid #dbe4d6;border-radius:9px;background:#fff;font-size:11px}
 .douyin-poi .success-box,.douyin-poi .live-gate{margin:0}
 .douyin-poi .live-gate ul{margin:6px 0 0;padding-left:16px;font-size:10px;line-height:1.7}
+
+/* Sidebar zoom & short-viewport resilience: keep every nav item reachable at any browser zoom. */
+.sidebar{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdd7c3 transparent}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:#cdd7c3;border-radius:999px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.sidebar>*{flex-shrink:0}
+.sidebar .brand{gap:10px;white-space:nowrap}
+.sidebar .brand>span:last-child{font-size:24px;letter-spacing:1.2px;line-height:1.15;white-space:nowrap}
+.sidebar .brand small{white-space:nowrap}
+@media(max-width:1150px){.sidebar .brand>span:last-child{font-size:21px;letter-spacing:1px}}
+@media(max-width:900px){.sidebar .brand>span:last-child{font-size:19px;letter-spacing:.6px}}
+@media(max-height:1000px){.sidebar{padding-top:22px;padding-bottom:14px}.sidebar .brand{margin-bottom:20px}.sidebar-store{margin-bottom:18px;padding-top:11px;padding-bottom:11px}.desktop-nav{gap:4px}.desktop-nav button{padding-top:9px;padding-bottom:9px}.desktop-nav small{margin-top:3px}.sidebar-tip{margin:24px 10px 20px}.sidebar-tip p{line-height:1.9;margin-top:6px}.tip-art{margin-bottom:10px}.tip-line{margin-top:12px}.sidebar-bottom{padding-top:14px}}
+@media(max-height:820px){.sidebar-tip{display:none}.sidebar{padding-top:16px;padding-bottom:12px}.sidebar .brand{margin-bottom:14px}.sidebar-store{margin-bottom:12px}.desktop-nav button{padding-top:8px;padding-bottom:8px}.sidebar-bottom{padding-top:10px}}
+@media(max-height:600px){.sidebar .brand small{display:none}.sidebar .brand{margin-bottom:10px}.sidebar-store{padding:8px 9px;margin-bottom:10px}.nav-label{margin-bottom:6px}.sidebar-bottom{padding-top:8px}}
